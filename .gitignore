@@ -1,0 +1,41 @@
+# Real learning data: DB, WAL/SHM, backups (personal study records)
+data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
+*.bak
+*.backup
+backups/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+mcp-config.json
+mcp-config.json.bak-*
+
+# Virtualenv / caches
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs, tool output, local verification artifacts (contain local paths)
+*.log
+.playwright-mcp/
+*.png
+migration-*.json
+verification*.json
+*-verification.json
+usage-*.json
+.install-manifest.json
