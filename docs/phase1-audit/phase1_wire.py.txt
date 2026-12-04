@@ -1,0 +1,55 @@
+"""Apply the phase-one wiring to the existing Store without replacing unrelated changes."""
+raise SystemExit('Historical one-time wiring script: disabled after implementation; do not rerun.')
+from pathlib import Path
+
+p = Path('store.py')
+s = p.read_text(encoding='utf-8')
+s = s.replace('from content import LESSONS, BY_ID, THEORY, DICTIONARY_META', 'import catalog as content_catalog')
+import re
+for name in ('LESSONS', 'BY_ID', 'THEORY', 'DICTIONARY_META'):
+    s = re.sub(r'\b' + name + r'\b', 'self.' + name, s)
+s = s.replace('SCHEMA_VERSION = 3 ', 'SCHEMA_VERSION = 4 ')
+s = s.replace('            for lesson in self.LESSONS:', '''            db.executescript(content_catalog.DDL)
+            if 'question_id' not in {r[1] for r in db.execute('PRAGMA table_info(attempts)')}:
+                db.execute('ALTER TABLE attempts ADD COLUMN question_id TEXT')
+            content_catalog.import_package(db, content_catalog.load_seed())
+            self._load_content(db)
+            for lesson in self.LESSONS:''')
+s = s.replace('                conn.backup(dest)', '''                conn.backup(dest)
+                if dest.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                    raise ValueError('Migration backup integrity verification failed')
+                if dest.execute('PRAGMA user_version').fetchone()[0] != version:
+                    raise ValueError('Migration backup version mismatch')
+                for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'"):
+                    quoted = '"' + table.replace('"', '""') + '"'
+                    if conn.execute(f'SELECT count(*) FROM {quoted}').fetchone() != dest.execute(f'SELECT count(*) FROM {quoted}').fetchone():
+                        raise ValueError('Migration backup row-count mismatch')''')
+s = s.replace('        db.row_factory = sqlite3.Row\n        try:', '        db.row_factory = sqlite3.Row\n        db.execute("PRAGMA foreign_keys=ON")\n        try:')
+s = s.replace('lesson = self.BY_ID[a["concept_id"]]', 'lesson = self._attempt_lesson(a)')
+s = s.replace('l = self.BY_ID[a["concept_id"]]', 'l = self._attempt_lesson(a)')
+s = s.replace('self.BY_ID[a["concept_id"]]["correct"]', 'self._attempt_lesson(a)["correct"]')
+s = s.replace('self.BY_ID[a["concept_id"]]["explanation"]', 'self._attempt_lesson(a)["explanation"]')
+s = s.replace('("mcq" if c["level"] <= 2 else "application" if c["reviews"] % 2 == 0 else "written")', 'content_catalog.adaptive_kind(c["level"])')
+s = s.replace('"mcq" if due["level"] <= 2 else "application" if due["reviews"] % 2 == 0 else "written"', 'content_catalog.adaptive_kind(due["level"])')
+s = s.replace('return [l["id"] for l in self.LESSONS if reviews.get(l["id"], 1) == 0 and l["id"] not in seen]', '''cards = {r['id']: dict(r) for r in db.execute('SELECT * FROM cards')}
+        priorities = dict(db.execute('SELECT target,priority FROM curriculum_priorities'))
+        busy = {r[0] for r in db.execute("SELECT concept_id FROM attempts WHERE status IN ('open','pending')")}
+        return content_catalog.select_new(self.content_package, cards, self._learned_ids(db), seen | busy, priorities)''')
+# Stable question reference for all four attempt creation paths.
+s = s.replace('card_version) VALUES (?,?,?,?,?,?,?)', 'card_version,question_id) VALUES (?,?,?,?,?,?,?,?)')
+s = s.replace('(aid, c["id"], chosen, q, "open", t.isoformat(), c["reviews"]))', '(aid, c["id"], chosen, q, "open", t.isoformat(), c["reviews"], self._question(c["id"], chosen)["id"]))')
+s = s.replace('card_version,origin,extra_session)', 'card_version,origin,extra_session,question_id)')
+s = s.replace('" VALUES (?,?,?,?,?,?,?,?,?)", (aid, c["id"], kind, q, "open", now().isoformat(), c["reviews"], "extra", session_id))', '" VALUES (?,?,?,?,?,?,?,?,?,?)", (aid, c["id"], kind, q, "open", now().isoformat(), c["reviews"], "extra", session_id, self._question(c["id"], kind)["id"]))')
+s = s.replace('"open", now().isoformat(), due["reviews"]))', '"open", now().isoformat(), due["reviews"], self._question(due["id"], kind)["id"]))')
+s = s.replace('SELECT reviews FROM cards WHERE id=?', 'SELECT reviews,level FROM cards WHERE id=?')
+s = s.replace('                    aid = str(uuid.uuid4())\n                    db.execute("INSERT INTO attempts', '                    aid = str(uuid.uuid4())\n                    kind = content_catalog.adaptive_kind(c["level"])\n                    db.execute("INSERT INTO attempts')
+# The preceding replacement only matches batch indentation, not review indentation.
+s = s.replace('(aid, i["concept_id"], "mcq", self.BY_ID[i["concept_id"]]["question"], "open", now().isoformat(), c["reviews"]))', '(aid, i["concept_id"], kind, self._question(i["concept_id"], kind)["prompt"], "open", now().isoformat(), c["reviews"], self._question(i["concept_id"], kind)["id"]))')
+p.write_text(s, encoding='utf-8')
+Path('content.py').write_text('''"""Compatibility views of the versioned repo seed; Store uses its own persisted catalog.
+Future curriculum additions belong in data/catalog.seed.json or an imported package.
+"""
+from catalog import load_seed, views
+
+LESSONS, BY_ID, THEORY, DICTIONARY_META = views(load_seed())
+''', encoding='utf-8')

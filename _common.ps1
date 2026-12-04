@@ -51,7 +51,7 @@ function Get-ReleaseFiles([string]$base) {
     foreach ($f in Get-ChildItem -LiteralPath $base -File -Force) {
         if ($f.Name -match '\.(py|ps1|cmd|md)$' -or $f.Name -in 'requirements.txt', 'requirements.lock.txt', 'VERSION', 'mcp-config.example.json', '.gitignore') { $files += $f }
     }
-    foreach ($d in 'static', 'docs') {
+    foreach ($d in 'static', 'docs', 'seeds') {
         $p = Join-Path $base $d
         if (Test-Path -LiteralPath $p) { $files += Get-ChildItem -LiteralPath $p -File -Recurse -Force | Where-Object { $_.FullName -notmatch '\\__pycache__\\' } }
     }

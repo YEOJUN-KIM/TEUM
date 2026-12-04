@@ -32,7 +32,7 @@ def code_copy(dest: Path, version=None):
             shutil.copy2(f, dest)
     for n in CODE_NAMES:
         shutil.copy2(ROOT / n, dest)
-    for d in ("static", "docs"):
+    for d in ("static", "docs", "seeds"):
         shutil.copytree(ROOT / d, dest / d, ignore=shutil.ignore_patterns("__pycache__"))
     if version:
         (dest / "VERSION").write_text(version, encoding="ascii")
@@ -63,6 +63,12 @@ class Portability(unittest.TestCase):
         example = (ROOT / "mcp-config.example.json").read_text(encoding="utf-8")
         json.loads(example)  # must stay valid JSON
         self.assertIn("<PROJECT_DIR>", example)
+
+    def test_release_includes_runtime_seed_pool_and_review_inputs(self):
+        code,out=run(['-Command', ". '%s'; Get-ReleaseFiles $Root | ForEach-Object { $_.Rel }" % (ROOT/'_common.ps1')])
+        self.assertEqual(code,0,out)
+        for path in ('seeds\\catalog.v3.json','seeds\\answer-pool.v1.json','seeds\\review\\catalog.v3-reviewed.candidate.json'):
+            self.assertIn(path,out)
 
     def test_pinned_dependencies(self):
         lock = (ROOT / "requirements.lock.txt").read_text(encoding="utf-8").splitlines()

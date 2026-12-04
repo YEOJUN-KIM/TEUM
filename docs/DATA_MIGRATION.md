@@ -8,7 +8,7 @@
 
 ## 앱 내 백업·복원·병합 (ST-08)
 
-앱의 **06 백업** 메뉴를 사용하세요(자세한 절차는 [USER_GUIDE](USER_GUIDE.md)). ZIP/JSON 전체 백업은 다른 PC·폴더의 앱으로도 가져올 수 있고(절대 경로 없음), 병합 시 같은 ID를 중복 없이 합칩니다. 적용 직전 `data/backups/`에 `pre-merge-*`/`pre-restore-*` ZIP이 자동 생성됩니다. 스키마 버전은 `PRAGMA user_version`(현재 2)과 manifest의 `schema_version`으로 관리합니다.
+앱의 **06 백업** 메뉴를 사용하세요(자세한 절차는 [USER_GUIDE](USER_GUIDE.md)). ZIP/JSON 전체 백업은 다른 PC·폴더의 앱으로도 가져올 수 있고(절대 경로 없음), 병합 시 같은 ID를 중복 없이 합칩니다. 적용 직전 `data/backups/`에 `pre-merge-*`/`pre-restore-*` ZIP이 자동 생성됩니다. 스키마 버전은 `PRAGMA user_version`(현재 6)과 manifest의 `schema_version`으로 관리합니다.
 
 ## 업데이트 (ST-09, `update.ps1`)
 
@@ -26,4 +26,6 @@
 
 ## 아직 없는 것
 
-백업 암호화·서명, 자동 주기 백업, 두 기기 FSRS 이력의 정밀 재계산은 구현되지 않았습니다. MCP 클라이언트·`start.ps1`의 절대 경로 설정은 여전히 수동 변경이 필요합니다. 계획은 [ROADMAP.md](ROADMAP.md)를 보세요.
+백업 암호화·서명, 자동 주기 백업, 두 기기 FSRS 이력의 정밀 재계산은 구현되지 않았습니다. 실행은 상대 경로이며 이동 후 MCP 설정은 `make-mcp-config.ps1`로 재생성합니다. 계획은 [ROADMAP.md](ROADMAP.md)를 보세요.
+
+면접 설명은 콘텐츠/전체 백업에 포함되지만 이전 앱은 새 필드를 거절할 수 있습니다. 개인 학습 백업은 콘텐츠·코드 복구 수단이 아닙니다. 완전한 배포 복구에는 일관된 전체 SQLite 백업과 해당 버전 코드가 필요하며, 서버를 정상 종료하고 현재 기록을 따로 백업한 뒤 복원해야 이후 기록 손실을 피할 수 있습니다. 동작 중인 DB 파일 하나만 복사하는 대신 `dbtool.py backup`의 SQLite backup API와 무결성 검증을 사용하세요. SHA-256은 손상 확인용이며 토큰은 백업되지 않습니다.

@@ -1,0 +1,25 @@
+{
+  "contract": "study-seed-plan/v1",
+  "package_path": "seeds/catalog.v2.json",
+  "schema_version": 1,
+  "release": "developer-core-100",
+  "version": 1,
+  "total_concepts": 100,
+  "total_questions": 300,
+  "preserve_from": "seeds/catalog.v1.json",
+  "categories": [
+    {"id":"Database","target":15,"existing":["transaction","index","normalization","n-plus-one"],"new":["sql-select","sql-join","sql-aggregation","foreign-key","unique-constraint","query-plan","btree-index","composite-index","mvcc","transaction-isolation","db-deadlock"]},
+    {"id":"API","target":12,"existing":["http","rest"],"new":["http-methods","http-status","request-validation","api-pagination","api-versioning","rate-limiting","api-authentication","api-idempotency-key","webhook","retry-backoff"]},
+    {"id":"Web","target":12,"existing":["react-state","cors","event-loop"],"new":["dom","css-box-model","html-semantics","js-closure","js-promise","async-await","react-props","react-effects","browser-storage"]},
+    {"id":"Machine Learning","target":12,"existing":["data-leakage","overfitting","cross-validation"],"new":["train-test-split","feature-scaling","linear-regression","logistic-regression","classification-metrics","class-imbalance","regularization","gradient-descent","model-drift"]},
+    {"id":"Security","target":12,"existing":["sql-injection","password-hashing"],"new":["authentication","authorization","least-privilege","xss","csrf","session-security","tls-basics","secret-management","dependency-security","secure-logging"]},
+    {"id":"Network","target":10,"existing":["dns","tcp-udp"],"new":["ip-address","subnet","cidr","routing","nat","load-balancing","http-connection","dns-caching"]},
+    {"id":"Algorithms","target":12,"existing":["big-o","hash-table"],"new":["binary-search","sorting","stack","queue","linked-list","tree-traversal","graph-traversal","heap","recursion","dynamic-programming"]},
+    {"id":"Tools","target":8,"existing":["git-branch"],"new":["git-commit","git-merge","git-rebase","git-conflict","unit-testing","debugging","ci-basics"]},
+    {"id":"Concurrency","target":7,"existing":["race-condition"],"new":["mutex","atomic-operation","deadlock","optimistic-locking","pessimistic-locking","thread-safety"]}
+  ],
+  "question_id_rule": "<concept_id>:<mcq|written|application>:v1",
+  "new_order_rule": "20 + zero-based index in flattened categories[].new",
+  "review_policy": "New records pending, reviewer/reviewed_at null, all candidate sources pending. Preserve original 20 concept and 60 question payloads byte-for-byte as JSON values.",
+  "prerequisite_policy": "Use existing IDs or earlier flattened new IDs only; choose meaningful minimal edges, roots allowed. Full merged DAG must validate. No need to force all new content immediately ready."
+}

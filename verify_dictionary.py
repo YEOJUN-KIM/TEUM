@@ -32,7 +32,7 @@ class Dictionary(unittest.TestCase):
         self.assertEqual((r["mode"], len(r["items"]), r["pages"], r["total"]), ("recent", 10, 1, 10))
         self.assertEqual(r["items"][0]["id"], "e044")  # newest first
         self.assertEqual(dictionary.search(entries=ents, page=3)["page"], 1)  # no paging in recent mode
-        self.assertEqual(len(dictionary.search().get("items")), 5)  # real content has only 5
+        self.assertEqual(len(dictionary.search().get("items")), 10)  # real content (20 concepts) is capped at the recent limit
 
     def test_category_tabs_and_pagination_20(self):
         ents = dictionary.build_entries(*synthetic(100))
@@ -61,7 +61,7 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(ids("b-tree"), ["index"])
         self.assertEqual(ids("  TRANSACTION  "), ["transaction"])
         self.assertEqual(ids("zzzz없음"), [])
-        self.assertEqual(sorted(ids("Database", category="Database")), ["index", "transaction"])
+        self.assertEqual(sorted(ids("Database", category="Database")), ["index", "n-plus-one", "normalization", "transaction"])
         self.assertEqual(ids("트랜잭션", category="API"), [])    # query is filtered by category too
 
     def test_ranking_exact_before_substring(self):
@@ -82,11 +82,11 @@ class DictionaryHttp(unittest.TestCase):
         cls.server = server
         cls.c = TestClient(server.app, base_url="http://127.0.0.1")
 
-    def test_import_opened_no_db_and_dictionary_never_opens_one(self):
+    def test_import_and_dictionary_never_initialize_learner_store(self):
         self.assertIsNone(self.server.store._inst)
         self.assertEqual(self.c.get("/api/dictionary").status_code, 200)
         self.assertEqual(self.c.get("/api/dictionary/http").status_code, 200)
-        self.assertIsNone(self.server.store._inst)  # dictionary is content-only
+        self.assertIsNone(self.server.store._inst)  # content-only read; no migration or card seeding
 
     def test_endpoints(self):
         r = self.c.get("/api/dictionary").json()

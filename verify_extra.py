@@ -118,9 +118,7 @@ class ExtraLearning(unittest.TestCase):
         with self.assertRaises(ValueError): self.store.extra_start(1, "new")  # base limit not reached yet
         self.base_day(1)
         self.assertEqual(self.store.next_lesson()["stage"], "done")           # base limit 2 respected
-        sid, served, _ = self.run_session(5, "new")
-        self.assertEqual(len(served), 3)                                      # the 3 remaining new concepts
-        self.assertTrue(all(a["kind"] == "mcq" and a["card_version"] == 0 for a in served))
+        with self.assertRaises(ValueError): self.store.extra_start(5, "new")
         self.assertEqual(self.store.stats()["base"]["graded"], 2)
 
     def test_open_other_question_blocks_extra_and_session_validation(self):
@@ -154,7 +152,7 @@ class ExtraLearning(unittest.TestCase):
         self.addCleanup(setattr, server, "store", server.store)
         server.store = self.store
         c = TestClient(server.app, base_url="http://127.0.0.1")
-        self.assertEqual(c.get("/api/extra").json()["available"], {"review": 0, "applied": 0, "new": 0})
+        self.assertEqual(c.get("/api/extra").json()["available"], {"review": 0, "applied": 0})
         self.assertEqual(c.post("/api/extra/start", json={"quota": 5}).status_code, 409)  # nothing studied yet
         self.base_day()
         self.assertEqual(c.post("/api/extra/start", json={"quota": 3}).status_code, 409)

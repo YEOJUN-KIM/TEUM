@@ -1,0 +1,2308 @@
+{
+  "schema_version": 1,
+  "release": "legacy-20",
+  "version": 1,
+  "categories": [
+    {
+      "id": "Database",
+      "title": "Database"
+    },
+    {
+      "id": "API",
+      "title": "API"
+    },
+    {
+      "id": "Web",
+      "title": "Web"
+    },
+    {
+      "id": "Machine Learning",
+      "title": "Machine Learning"
+    },
+    {
+      "id": "Security",
+      "title": "Security"
+    },
+    {
+      "id": "Network",
+      "title": "Network"
+    },
+    {
+      "id": "Algorithms",
+      "title": "Algorithms"
+    },
+    {
+      "id": "Tools",
+      "title": "Tools"
+    },
+    {
+      "id": "Concurrency",
+      "title": "Concurrency"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "transaction",
+      "lesson": {
+        "id": "transaction",
+        "title": "트랜잭션",
+        "category": "Database",
+        "note": "여러 DB 작업을 하나의 논리적 단위로 묶습니다. 모두 성공하면 커밋하고, 실패하면 롤백합니다. 동시 실행의 격리 수준은 별도로 선택합니다.",
+        "question": "계좌 이체에서 출금만 저장되는 일을 막으려면?",
+        "options": [
+          "출금과 입금을 하나의 트랜잭션으로 묶는다",
+          "조회 결과를 캐싱한다",
+          "인덱스를 삭제한다",
+          "프론트엔드에서만 잔액을 확인한다"
+        ],
+        "correct": 0,
+        "explanation": "출금과 입금의 원자성을 보장해야 합니다. 트랜잭션은 동시성 문제를 무조건 모두 해결하지는 않습니다.",
+        "written": "트랜잭션의 목적과 커밋·롤백의 차이를 설명해 주세요.",
+        "application": "동시 계좌 이체가 발생합니다. 트랜잭션과 격리 수준을 어떻게 활용할지 설명해 주세요.",
+        "rubric": "원자성, 커밋/롤백, 격리 수준과 동시성의 구분. 락/낙관적 동시성 등 타당한 대안 인정."
+      },
+      "theory": {
+        "summary": "트랜잭션은 여러 DB 작업을 '전부 성공하거나 전부 취소'되는 하나의 단위로 묶는 장치입니다.",
+        "purpose": "중간에 실패해도 데이터가 반쯤만 바뀐 상태로 남지 않게 하려는 것이 목적입니다(원자성).",
+        "usage": "작업을 시작하고 모두 성공하면 커밋, 하나라도 실패하면 롤백합니다. 동시에 실행되는 작업끼리 얼마나 보일지는 격리 수준으로 조절합니다.",
+        "example": "계좌 이체에서 출금과 입금을 한 트랜잭션에 넣으면, 입금이 실패할 때 출금도 함께 롤백됩니다.",
+        "caution": "트랜잭션을 쓴다고 모든 동시성 문제가 자동으로 사라지지는 않습니다. 격리 수준과 락 전략을 따로 정해야 합니다.",
+        "easy": "여러 일을 '전부 하거나, 전부 안 한 것'으로 묶는 거예요. 송금할 때 내 돈만 빠지고 상대에게 안 가는 일이 없도록, 중간에 실패하면 전부 되돌려요."
+      },
+      "meta": {
+        "en": "Transaction",
+        "abbr": [
+          "TX",
+          "ACID"
+        ],
+        "aliases": [
+          "커밋",
+          "롤백",
+          "commit",
+          "rollback",
+          "원자성",
+          "atomicity"
+        ],
+        "added": "2026-12-02"
+      },
+      "category": "Database",
+      "difficulty": 1,
+      "order": 0,
+      "prerequisites": [],
+      "related_terms": [
+        "커밋",
+        "롤백",
+        "commit",
+        "rollback",
+        "원자성",
+        "atomicity"
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL documentation",
+          "url": "https://www.postgresql.org/docs/current/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "http",
+      "lesson": {
+        "id": "http",
+        "title": "HTTP 멱등성",
+        "category": "API",
+        "note": "같은 요청을 여러 번 보내도 의도한 서버 상태 변화가 한 번 보낸 것과 같으면 멱등합니다. 응답 코드까지 같아야 한다는 뜻은 아닙니다.",
+        "question": "결제 요청이 타임아웃되어 재시도할 때 중복 결제를 막는 방법은?",
+        "options": [
+          "요청을 무조건 두 번 전송한다",
+          "같은 작업의 멱등 키를 재사용하고 서버가 중복을 처리한다",
+          "HTTP 대신 JSON을 사용한다",
+          "응답 코드를 숨긴다"
+        ],
+        "correct": 1,
+        "explanation": "서버가 동일 작업의 키와 결과를 원자적으로 관리해야 합니다. POST라는 이유만으로 멱등성이 생기지는 않습니다.",
+        "written": "HTTP 멱등성의 의미와 재시도에서 중요한 이유를 설명해 주세요.",
+        "application": "결제 응답이 끊겼습니다. 안전한 재시도를 위해 클라이언트와 서버를 어떻게 설계할까요?",
+        "rubric": "동일 요청의 의도된 효과, 응답과 상태의 구분, 멱등 키/중복 처리/원자적 저장."
+      },
+      "theory": {
+        "summary": "멱등성은 같은 요청을 여러 번 보내도 서버 상태가 한 번 보낸 것과 같아지는 성질입니다.",
+        "purpose": "네트워크 타임아웃으로 재시도해야 할 때 중복 처리(예: 이중 결제)를 막기 위해 필요합니다.",
+        "usage": "요청마다 멱등 키를 보내고, 서버는 같은 키의 작업과 결과를 원자적으로 저장해 중복 요청에는 기존 결과를 돌려줍니다.",
+        "example": "결제 요청이 끊겨 같은 멱등 키로 다시 보내도 서버는 결제를 한 번만 처리하고 같은 결과를 응답합니다.",
+        "caution": "POST라는 이유만으로 멱등해지지 않고, 응답 코드까지 같아야 한다는 뜻도 아닙니다. 상태 변화가 같은지가 기준입니다.",
+        "easy": "같은 요청을 두 번 보내도 결과가 한 번 보낸 것과 같게 만드는 약속이에요. 엘리베이터 버튼을 두 번 눌러도 한 번 누른 것과 같은 것처럼요."
+      },
+      "meta": {
+        "en": "HTTP Idempotency",
+        "abbr": [
+          "HTTP"
+        ],
+        "aliases": [
+          "멱등",
+          "멱등키",
+          "idempotent",
+          "idempotency key",
+          "재시도",
+          "retry"
+        ],
+        "added": "2026-12-02"
+      },
+      "category": "API",
+      "difficulty": 1,
+      "order": 1,
+      "prerequisites": [],
+      "related_terms": [
+        "멱등",
+        "멱등키",
+        "idempotent",
+        "idempotency key",
+        "재시도",
+        "retry"
+      ],
+      "sources": [
+        {
+          "title": "HTTP Semantics RFC 9110",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "index",
+      "lesson": {
+        "id": "index",
+        "title": "DB 인덱스",
+        "category": "Database",
+        "note": "조회 조건에 맞는 행을 빠르게 찾기 위한 별도 자료구조입니다. 저장 공간과 쓰기 유지 비용이 들며, 모든 쿼리를 빠르게 하지는 않습니다.",
+        "question": "인덱스를 추가할 때 함께 고려해야 할 비용은?",
+        "options": [
+          "JSON 크기만 증가한다",
+          "조회는 항상 느려진다",
+          "쓰기 유지 비용과 저장 공간이 늘 수 있다",
+          "트랜잭션을 사용할 수 없다"
+        ],
+        "correct": 2,
+        "explanation": "쿼리 패턴과 선택도, 실행 계획을 확인하고 읽기 이득과 쓰기 비용을 비교합니다.",
+        "written": "DB 인덱스의 목적과 장단점을 설명해 주세요.",
+        "application": "조회와 쓰기가 모두 많은 주문 테이블입니다. 인덱스를 추가할지 어떤 근거로 결정할까요?",
+        "rubric": "조회 탐색 비용, 쓰기/공간 비용, 조건/정렬/선택도/실행 계획, 합리적 측정 전략."
+      },
+      "theory": {
+        "summary": "인덱스는 조건에 맞는 행을 빠르게 찾도록 따로 유지하는 자료구조입니다.",
+        "purpose": "전체 테이블을 훑지 않고 조회·정렬 비용을 줄이려는 것이 목적입니다.",
+        "usage": "자주 쓰는 WHERE·JOIN·ORDER BY 컬럼에 만들고, 실행 계획으로 실제로 사용되는지 확인합니다.",
+        "example": "주문 테이블에서 user_id로 자주 조회한다면 user_id 인덱스로 한 사용자의 주문을 빠르게 찾을 수 있습니다.",
+        "caution": "쓰기마다 인덱스도 갱신해야 하고 저장 공간도 듭니다. 모든 쿼리가 빨라지지는 않으므로 읽기 이득과 쓰기 비용을 비교하세요.",
+        "easy": "책 맨 뒤의 '찾아보기'와 같아요. 전체를 넘겨 보지 않고 찾아보기에서 바로 쪽수를 찾죠. 대신 책 내용이 바뀌면 찾아보기도 고쳐야 해서 수고가 들어요."
+      },
+      "meta": {
+        "en": "Database Index",
+        "abbr": [
+          "IDX",
+          "DB"
+        ],
+        "aliases": [
+          "색인",
+          "B-Tree",
+          "btree",
+          "실행 계획"
+        ],
+        "added": "2026-12-02"
+      },
+      "category": "Database",
+      "difficulty": 1,
+      "order": 2,
+      "prerequisites": [],
+      "related_terms": [
+        "색인",
+        "B-Tree",
+        "btree",
+        "실행 계획"
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL documentation",
+          "url": "https://www.postgresql.org/docs/current/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "react-state",
+      "lesson": {
+        "id": "react-state",
+        "title": "React 상태",
+        "category": "Web",
+        "note": "상태는 렌더링 사이에 보존하며 화면 변화의 기준으로 쓰는 값입니다. 직접 변경하는 대신 상태 갱신 함수를 사용합니다. 이전 값에 의존하면 함수형 갱신을 고려합니다.",
+        "question": "이전 카운트에 의존해 React 상태를 안전하게 증가시키려면?",
+        "options": [
+          "일반 지역 변수만 바꾼다",
+          "화면 DOM을 직접 지운다",
+          "state 값을 직접 수정한다",
+          "setCount(prev => prev + 1)을 사용한다"
+        ],
+        "correct": 3,
+        "explanation": "함수형 갱신은 큐에서 직전 상태를 받아 계산합니다. 직접 변경만으로 렌더링을 요청할 수 없습니다.",
+        "written": "React 상태와 일반 지역 변수의 차이를 설명해 주세요.",
+        "application": "빠른 연속 클릭에서 카운터 증가가 누락됩니다. 상태 갱신을 어떻게 작성하고 확인할까요?",
+        "rubric": "상태 보존/리렌더링, 불변 갱신, 이전 상태에 의존하는 함수형 갱신."
+      },
+      "theory": {
+        "summary": "React 상태는 렌더링 사이에 보존되며 화면을 다시 그리는 기준이 되는 값입니다.",
+        "purpose": "사용자 입력이나 이벤트로 바뀌는 값을 화면과 일관되게 동기화하기 위해 사용합니다.",
+        "usage": "상태 값을 직접 바꾸지 않고 갱신 함수(setState)를 호출합니다. 이전 값에 의존하면 setCount(prev => prev + 1)처럼 함수형 갱신을 씁니다.",
+        "example": "버튼을 빠르게 여러 번 눌러도 함수형 갱신을 쓰면 카운터 증가가 누락되지 않습니다.",
+        "caution": "일반 지역 변수나 상태 객체의 직접 수정은 리렌더링을 일으키지 않거나 값이 어긋날 수 있습니다.",
+        "easy": "화면이 기억해야 하는 값이에요. 값이 바뀌면 화면이 다시 그려져요. 값을 몰래 바꾸지 말고 'setState 부탁해요' 하고 알려 줘야 화면이 알아차려요."
+      },
+      "meta": {
+        "en": "React State",
+        "abbr": [
+          "useState"
+        ],
+        "aliases": [
+          "리액트",
+          "상태",
+          "state",
+          "렌더링"
+        ],
+        "added": "2026-12-02"
+      },
+      "category": "Web",
+      "difficulty": 1,
+      "order": 3,
+      "prerequisites": [],
+      "related_terms": [
+        "리액트",
+        "상태",
+        "state",
+        "렌더링"
+      ],
+      "sources": [
+        {
+          "title": "MDN Web documentation",
+          "url": "https://developer.mozilla.org/en-US/docs/Web",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "data-leakage",
+      "lesson": {
+        "id": "data-leakage",
+        "title": "데이터 누수",
+        "category": "Machine Learning",
+        "note": "실제 예측 시점에 알 수 없는 정보가 학습에 섞이면 평가가 과장됩니다. 전처리도 학습 데이터로만 적합하고 검증·테스트에는 변환만 적용합니다.",
+        "question": "검증 데이터의 정보가 학습에 새는 것을 줄이는 방법은?",
+        "options": [
+          "전체 데이터에 스케일러를 적합한 후 분할한다",
+          "테스트 정답을 입력 변수에 넣는다",
+          "학습 데이터로만 스케일러를 적합한다",
+          "검증 점수가 높으면 분할을 생략한다"
+        ],
+        "correct": 2,
+        "explanation": "분할 후 학습 집합으로 전처리를 적합합니다. 시계열이면 미래 정보와 시간 순서도 확인합니다.",
+        "written": "데이터 누수가 무엇이고 평가를 왜 왜곡하는지 설명해 주세요.",
+        "application": "미래 주가 예측 모델을 평가합니다. 데이터 분할과 전처리를 어떻게 설계할까요?",
+        "rubric": "예측 시점 가용 정보, train-only fit, 시간 순 분할/미래 정보 방지, 타당한 대안 인정."
+      },
+      "theory": {
+        "summary": "데이터 누수는 예측 시점에 알 수 없는 정보가 학습에 섞여 평가 점수가 부풀려지는 문제입니다.",
+        "purpose": "모델의 실제 성능을 정직하게 평가하고 배포 후 성능 하락을 막기 위해 방지합니다.",
+        "usage": "먼저 데이터를 분할한 뒤 스케일러 같은 전처리를 학습 데이터로만 적합하고, 검증·테스트에는 변환만 적용합니다.",
+        "example": "전체 데이터로 평균·표준편차를 구한 뒤 분할하면 검증 데이터의 정보가 학습에 새어 들어갑니다.",
+        "caution": "시계열에서는 무작위 분할이 미래 정보를 섞을 수 있으므로 시간 순서대로 나누고 미래 정보를 특성에 쓰지 마세요.",
+        "easy": "시험 답을 미리 보고 공부한 뒤 시험 점수를 자랑하는 것과 같아요. 점수는 높지만 진짜 실력이 아니죠. 시험에 쓸 정보는 공부 때 섞이면 안 돼요."
+      },
+      "meta": {
+        "en": "Data Leakage",
+        "abbr": [
+          "ML"
+        ],
+        "aliases": [
+          "데이터 누수",
+          "누수",
+          "leak",
+          "train test split"
+        ],
+        "added": "2026-12-02"
+      },
+      "category": "Machine Learning",
+      "difficulty": 1,
+      "order": 4,
+      "prerequisites": [],
+      "related_terms": [
+        "데이터 누수",
+        "누수",
+        "leak",
+        "train test split"
+      ],
+      "sources": [
+        {
+          "title": "scikit-learn user guide",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "normalization",
+      "lesson": {
+        "id": "normalization",
+        "title": "정규화",
+        "category": "Database",
+        "note": "같은 정보를 여러 곳에 중복 저장하지 않도록 테이블을 나누고 키로 연결하는 설계입니다. 갱신·삽입·삭제 때 데이터가 어긋나는 이상을 줄입니다.",
+        "question": "고객 주소가 주문 행마다 복사되어 있어 주소를 바꾸면 일부 행만 바뀝니다. 가장 알맞은 개선은?",
+        "options": [
+          "인덱스를 모두 삭제한다",
+          "고객 테이블을 분리하고 주문은 고객 ID로 참조한다",
+          "주문 행을 더 많이 복사해 둔다",
+          "주소 컬럼을 JSON 문자열로 바꾼다"
+        ],
+        "correct": 1,
+        "explanation": "고객 정보를 한 곳에만 두고 키로 참조하면 변경이 한 번에 일관되게 반영됩니다. 다만 과도한 분리는 JOIN 비용을 늘립니다.",
+        "written": "정규화의 목적과 장단점을 설명해 주세요.",
+        "application": "조회가 매우 많은 통계 화면이 있습니다. 정규화를 유지할지 일부 비정규화할지 어떤 근거로 정할까요?",
+        "rubric": "중복 제거, 갱신 이상 방지, 키 참조. 과도한 JOIN 비용과 읽기 중심 시 의도적 비정규화의 타당성."
+      },
+      "theory": {
+        "summary": "정규화는 같은 정보를 한 곳에만 저장하도록 테이블을 나누고 키로 연결하는 설계입니다.",
+        "purpose": "중복 때문에 일부만 수정되거나 삭제되는 데이터 불일치(이상)를 막기 위해서입니다.",
+        "usage": "엔터티별로 테이블을 나누고 기본키·외래키로 참조합니다. 읽기 성능이 중요한 곳은 측정 후 일부만 의도적으로 비정규화합니다.",
+        "example": "쇼핑몰에서 고객 주소를 customers 테이블에만 두고 orders는 customer_id만 가지면, 주소 변경 한 번으로 모든 주문 조회에 반영됩니다.",
+        "caution": "무조건 많이 나누면 JOIN이 늘어 느려질 수 있습니다. 통계·리포트용 읽기 테이블은 비정규화가 합리적일 수 있습니다.",
+        "easy": "엑셀 한 칸에 같은 주소를 여러 번 적어 두면 바꿀 때 놓치기 쉬워요. 주소록을 따로 한 장 만들고 '번호'로 찾아 쓰는 것과 같아요."
+      },
+      "meta": {
+        "en": "Normalization",
+        "abbr": [
+          "3NF"
+        ],
+        "aliases": [
+          "정규형",
+          "중복 제거",
+          "비정규화",
+          "denormalization"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Database",
+      "difficulty": 1,
+      "order": 5,
+      "prerequisites": [],
+      "related_terms": [
+        "정규형",
+        "중복 제거",
+        "비정규화",
+        "denormalization"
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL documentation",
+          "url": "https://www.postgresql.org/docs/current/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "n-plus-one",
+      "lesson": {
+        "id": "n-plus-one",
+        "title": "N+1 쿼리",
+        "category": "Database",
+        "note": "목록을 1번 조회한 뒤 각 항목의 연관 데이터를 위해 쿼리를 N번 더 실행하는 비효율 패턴입니다. 데이터가 늘수록 왕복 횟수가 같이 늘어납니다.",
+        "question": "게시글 100개를 조회하면서 글마다 작성자를 따로 조회해 쿼리가 101번 나갑니다. 해결 방법은?",
+        "options": [
+          "게시글 수를 100개로 고정한다",
+          "쿼리마다 sleep을 넣는다",
+          "서버 메모리를 늘린다",
+          "JOIN이나 IN 조건으로 작성자를 한 번에 가져온다"
+        ],
+        "correct": 3,
+        "explanation": "연관 데이터를 JOIN, 일괄 조회(IN), eager loading으로 묶어 가져오면 쿼리 수가 크게 줄어듭니다.",
+        "written": "N+1 쿼리가 무엇이고 왜 문제인지 설명해 주세요.",
+        "application": "ORM으로 만든 목록 API가 느립니다. N+1을 어떻게 확인하고 고칠까요?",
+        "rubric": "1+N 쿼리 구조, 왕복 횟수 증가, JOIN/일괄 조회/eager loading, 쿼리 로그·개수 측정."
+      },
+      "theory": {
+        "summary": "N+1 쿼리는 목록 1번 조회 뒤 항목마다 연관 데이터를 위해 쿼리를 N번 더 보내는 비효율입니다.",
+        "purpose": "데이터가 늘수록 DB 왕복이 같이 늘어 API가 급격히 느려지는 것을 막기 위해 알아야 합니다.",
+        "usage": "쿼리 로그나 개수로 먼저 확인하고, JOIN·IN 일괄 조회·ORM의 eager loading(예: select_related, include)으로 한 번에 가져옵니다.",
+        "example": "게시글 목록에서 글마다 작성자 이름을 따로 조회하면 100개 글에 쿼리가 101번입니다. 작성자 ID 목록으로 한 번에 조회하면 2번이면 됩니다.",
+        "caution": "무조건 JOIN만이 답은 아닙니다. 행이 크게 곱해지면 오히려 느릴 수 있어 쿼리 수와 응답 시간을 함께 측정하세요.",
+        "easy": "도서관에서 책 100권의 저자를 알려고 사서에게 100번 물어보는 것과 같아요. 목록을 한 장 적어서 한 번에 물어보면 훨씬 빨라요."
+      },
+      "meta": {
+        "en": "N+1 Query Problem",
+        "abbr": [
+          "N+1"
+        ],
+        "aliases": [
+          "엔플러스원",
+          "eager loading",
+          "지연 로딩",
+          "lazy loading",
+          "ORM"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Database",
+      "difficulty": 2,
+      "order": 6,
+      "prerequisites": [
+        "index"
+      ],
+      "related_terms": [
+        "엔플러스원",
+        "eager loading",
+        "지연 로딩",
+        "lazy loading",
+        "ORM"
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL documentation",
+          "url": "https://www.postgresql.org/docs/current/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "rest",
+      "lesson": {
+        "id": "rest",
+        "title": "REST API 설계",
+        "category": "API",
+        "note": "URL은 자원(명사)을, HTTP 메서드는 그 자원에 대한 행위를 나타내는 API 스타일입니다. 서버는 요청 사이의 클라이언트 상태를 저장하지 않는 무상태를 지향합니다.",
+        "question": "주문 하나를 조회하는 REST 스타일 요청으로 가장 알맞은 것은?",
+        "options": [
+          "GET /doOrderLookup/7",
+          "DELETE /orders/7",
+          "POST /getOrder?id=7",
+          "GET /orders/7"
+        ],
+        "correct": 3,
+        "explanation": "자원(/orders/7)을 URL로, 조회라는 행위를 GET으로 표현합니다. DELETE는 삭제입니다.",
+        "written": "REST에서 자원과 HTTP 메서드의 역할을 설명해 주세요.",
+        "application": "주문 취소 기능의 API를 설계합니다. URL, 메서드, 상태 코드를 어떻게 정할까요?",
+        "rubric": "자원 중심 URL, 메서드 의미(GET/POST/PUT/PATCH/DELETE), 무상태, 적절한 상태 코드. 타당한 대안 설계 인정."
+      },
+      "theory": {
+        "summary": "REST 스타일은 URL로 자원을 표현하고 HTTP 메서드로 그 자원에 대한 행위를 표현하는 API 설계 방식입니다.",
+        "purpose": "일관된 규칙으로 API를 예측 가능하게 만들어 클라이언트와 서버가 쉽게 협업하도록 하기 위해서입니다.",
+        "usage": "명사형 자원 경로(/orders/7)에 GET(조회)·POST(생성)·PUT/PATCH(수정)·DELETE(삭제)를 쓰고, 결과는 200·201·404 같은 상태 코드로 알립니다.",
+        "example": "주문 취소는 POST /orders/7/cancel 또는 PATCH /orders/7 {status:'canceled'}처럼 설계하고, 이미 취소된 주문이면 409로 응답할 수 있습니다.",
+        "caution": "REST에는 하나뿐인 정답이 없습니다. 팀 규칙을 정해 일관되게 쓰고, 행위를 URL 동사로 남발하지 않는 것이 핵심입니다.",
+        "easy": "'/orders/7'은 주문 7번이 사는 주소고, GET은 '보여 줘', DELETE는 '없애 줘'라는 말이에요. 주소와 말투를 규칙대로 쓰는 약속이에요."
+      },
+      "meta": {
+        "en": "REST API Design",
+        "abbr": [
+          "REST",
+          "RESTful"
+        ],
+        "aliases": [
+          "레스트",
+          "자원",
+          "resource",
+          "상태 코드",
+          "status code",
+          "무상태",
+          "stateless"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "API",
+      "difficulty": 2,
+      "order": 7,
+      "prerequisites": [
+        "http"
+      ],
+      "related_terms": [
+        "레스트",
+        "자원",
+        "resource",
+        "상태 코드",
+        "status code",
+        "무상태",
+        "stateless"
+      ],
+      "sources": [
+        {
+          "title": "HTTP Semantics RFC 9110",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "cors",
+      "lesson": {
+        "id": "cors",
+        "title": "CORS",
+        "category": "Web",
+        "note": "브라우저가 다른 출처(origin)의 응답을 스크립트가 읽도록 허용할지 서버가 응답 헤더로 알려 주는 규칙입니다. 브라우저가 적용하는 정책이며 서버 인증을 대체하지 않습니다.",
+        "question": "프론트엔드(localhost:3000)가 API(localhost:8000)를 호출할 때 브라우저가 응답을 막습니다. 올바른 조치는?",
+        "options": [
+          "HTTP를 FTP로 바꾼다",
+          "프론트엔드 코드에서 오류를 무시한다",
+          "API 서버가 허용할 출처를 Access-Control-Allow-Origin 등으로 응답한다",
+          "브라우저 대신 모든 사용자에게 보안 설정 해제를 안내한다"
+        ],
+        "correct": 2,
+        "explanation": "서버가 신뢰하는 출처만 헤더로 허용해야 합니다. CORS는 브라우저 동작이라 서버 간 호출에는 적용되지 않습니다.",
+        "written": "CORS가 필요한 이유와 동작 방식을 설명해 주세요.",
+        "application": "여러 도메인의 프론트엔드가 한 API를 씁니다. CORS를 어떻게 안전하게 설정할까요?",
+        "rubric": "출처(스킴·호스트·포트), 서버의 허용 헤더, 브라우저 정책, 와일드카드 남용·자격 증명 주의."
+      },
+      "theory": {
+        "summary": "CORS는 브라우저가 다른 출처의 응답을 스크립트에 보여 줄지 서버 헤더로 허용하는 규칙입니다.",
+        "purpose": "악성 사이트가 로그인된 사용자의 권한으로 다른 사이트의 데이터를 읽는 것을 막기 위해서입니다.",
+        "usage": "API 서버가 신뢰하는 출처만 Access-Control-Allow-Origin으로 허용하고, 필요한 메서드·헤더는 사전 요청(preflight) 응답으로 알려 줍니다.",
+        "example": "localhost:3000 프론트가 localhost:8000 API를 부르면 포트가 달라 다른 출처입니다. API에 http://localhost:3000만 허용하도록 설정합니다.",
+        "caution": "'*'로 모두 허용하거나 자격 증명과 함께 넓게 허용하는 것은 위험합니다. CORS는 서버 인증을 대신하지 않고 서버 간 호출에는 적용되지 않습니다.",
+        "easy": "브라우저가 문지기고, 서버가 '이 손님은 들어와도 돼요'라고 적어 준 쪽지를 보여 줘야 응답을 건네줘요. 쪽지가 없으면 문지기가 막아요."
+      },
+      "meta": {
+        "en": "Cross-Origin Resource Sharing",
+        "abbr": [
+          "CORS"
+        ],
+        "aliases": [
+          "교차 출처",
+          "출처",
+          "origin",
+          "preflight",
+          "same-origin"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Web",
+      "difficulty": 2,
+      "order": 8,
+      "prerequisites": [
+        "http"
+      ],
+      "related_terms": [
+        "교차 출처",
+        "출처",
+        "origin",
+        "preflight",
+        "same-origin"
+      ],
+      "sources": [
+        {
+          "title": "MDN Web documentation",
+          "url": "https://developer.mozilla.org/en-US/docs/Web",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "event-loop",
+      "lesson": {
+        "id": "event-loop",
+        "title": "이벤트 루프",
+        "category": "Web",
+        "note": "자바스크립트는 한 번에 한 작업만 실행하며, 호출 스택이 비면 이벤트 루프가 대기 중인 콜백을 꺼내 실행합니다. 오래 걸리는 동기 작업은 화면 반응을 막습니다.",
+        "question": "버튼을 누르면 5초짜리 반복 계산을 동기로 실행하고, 그동안 화면이 멈춥니다. 원인은?",
+        "options": [
+          "호출 스택이 길게 점유되어 이벤트 루프가 다른 작업을 처리하지 못해서",
+          "CSS가 너무 많아서",
+          "브라우저가 인터넷을 차단해서",
+          "서버 DB가 잠겨서"
+        ],
+        "correct": 0,
+        "explanation": "긴 동기 작업이 단일 스레드를 점유합니다. 작업을 쪼개거나 Web Worker, 비동기 처리로 나누어야 합니다.",
+        "written": "이벤트 루프와 콜 스택의 관계를 설명해 주세요.",
+        "application": "무거운 계산 때문에 UI가 멈춥니다. 어떻게 원인을 찾고 개선할까요?",
+        "rubric": "단일 스레드, 콜 스택/태스크 큐, 비동기 콜백, 긴 작업 분할·Worker 사용."
+      },
+      "theory": {
+        "summary": "자바스크립트는 한 번에 한 작업만 실행하고, 이벤트 루프가 스택이 비면 대기 중인 콜백을 가져와 실행합니다.",
+        "purpose": "단일 스레드에서도 네트워크·타이머 같은 기다림 작업을 막힘 없이 처리하는 방식을 이해하기 위해서입니다.",
+        "usage": "오래 걸리는 계산은 잘게 쪼개거나 Web Worker로 옮기고, I/O는 Promise·async/await 같은 비동기 방식으로 처리합니다.",
+        "example": "버튼 클릭 뒤 큰 배열을 동기로 정렬하면 그동안 화면이 멈춥니다. 작업을 나누거나 Worker에서 계산하면 UI가 계속 반응합니다.",
+        "caution": "비동기라고 해서 병렬 실행은 아닙니다. 마이크로태스크와 매크로태스크 순서 같은 세부 규칙은 환경별 문서로 확인하세요.",
+        "easy": "계산대에 줄이 있고 점원이 한 명이에요. 한 손님이 오래 걸리면 뒤 사람들이 모두 기다려요. 오래 걸리는 일은 따로 맡기는 거예요."
+      },
+      "meta": {
+        "en": "Event Loop",
+        "abbr": [
+          "JS"
+        ],
+        "aliases": [
+          "이벤트루프",
+          "콜 스택",
+          "call stack",
+          "비동기",
+          "async",
+          "콜백",
+          "callback",
+          "단일 스레드"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Web",
+      "difficulty": 1,
+      "order": 9,
+      "prerequisites": [],
+      "related_terms": [
+        "이벤트루프",
+        "콜 스택",
+        "call stack",
+        "비동기",
+        "async",
+        "콜백",
+        "callback",
+        "단일 스레드"
+      ],
+      "sources": [
+        {
+          "title": "MDN Web documentation",
+          "url": "https://developer.mozilla.org/en-US/docs/Web",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "overfitting",
+      "lesson": {
+        "id": "overfitting",
+        "title": "과적합",
+        "category": "Machine Learning",
+        "note": "모델이 학습 데이터의 잡음까지 외워 새 데이터에서 성능이 떨어지는 현상입니다. 학습 점수는 높은데 검증 점수가 낮으면 의심합니다.",
+        "question": "학습 정확도는 99%인데 검증 정확도는 70%입니다. 가장 먼저 의심할 문제는?",
+        "options": [
+          "과적합",
+          "데이터가 너무 깨끗함",
+          "GPU 부족",
+          "과소적합"
+        ],
+        "correct": 0,
+        "explanation": "학습과 검증의 큰 격차는 과적합의 전형적 신호입니다. 데이터 확대, 정규화, 모델 단순화, 조기 종료 등을 검토합니다.",
+        "written": "과적합이 무엇이고 어떻게 알아차리는지 설명해 주세요.",
+        "application": "검증 성능이 학습보다 크게 낮은 모델을 받았습니다. 어떤 순서로 원인을 좁히고 줄일까요?",
+        "rubric": "학습-검증 격차, 정규화/데이터 증가/단순화/조기 종료, 검증 설계. 타당한 대안 인정."
+      },
+      "theory": {
+        "summary": "과적합은 모델이 학습 데이터의 잡음까지 외워 새 데이터에서 성능이 떨어지는 현상입니다.",
+        "purpose": "학습 점수만 보고 좋은 모델이라 착각해 실제 서비스에서 실패하는 일을 막기 위해서입니다.",
+        "usage": "학습/검증 성능의 격차를 보고, 데이터를 늘리거나 모델을 단순화하고 정규화·조기 종료·드롭아웃 등을 적용합니다.",
+        "example": "스팸 분류기가 학습 메일은 99% 맞히는데 새 메일은 70%만 맞힌다면, 특정 단어를 외운 과적합을 의심해 정규화와 더 많은 데이터를 시도합니다.",
+        "caution": "검증 데이터로 계속 튜닝하면 검증 데이터에도 과적합될 수 있습니다. 최종 평가는 건드리지 않은 테스트 데이터로 하세요.",
+        "easy": "시험 문제 답만 통째로 외운 학생은 같은 문제는 100점이지만 새 문제는 못 풀어요. 원리를 이해해야 새 문제도 풀어요."
+      },
+      "meta": {
+        "en": "Overfitting",
+        "abbr": [
+          "ML"
+        ],
+        "aliases": [
+          "과대적합",
+          "일반화",
+          "generalization",
+          "정규화 기법",
+          "regularization",
+          "조기 종료"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Machine Learning",
+      "difficulty": 1,
+      "order": 10,
+      "prerequisites": [],
+      "related_terms": [
+        "과대적합",
+        "일반화",
+        "generalization",
+        "정규화 기법",
+        "regularization",
+        "조기 종료"
+      ],
+      "sources": [
+        {
+          "title": "scikit-learn user guide",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "cross-validation",
+      "lesson": {
+        "id": "cross-validation",
+        "title": "교차 검증",
+        "category": "Machine Learning",
+        "note": "데이터를 여러 묶음으로 나눠 번갈아 검증 집합으로 쓰며 성능을 여러 번 측정하는 방법입니다. 한 번의 분할 우연에 덜 흔들립니다.",
+        "question": "데이터가 적어 한 번의 학습/검증 분할 결과가 들쭉날쭉합니다. 더 안정적으로 평가하려면?",
+        "options": [
+          "점수가 가장 높은 분할만 보고한다",
+          "테스트 정답을 입력에 넣는다",
+          "검증 집합을 학습에 합친다",
+          "k-겹 교차 검증을 사용한다"
+        ],
+        "correct": 3,
+        "explanation": "k-겹 교차 검증은 모든 데이터를 한 번씩 검증에 쓰고 평균을 냅니다. 전처리도 겹마다 학습 쪽으로만 적합해야 누수를 막습니다.",
+        "written": "교차 검증의 방법과 장점을 설명해 주세요.",
+        "application": "시계열 데이터에 교차 검증을 적용하려 합니다. 무엇을 조심하고 어떻게 나눌까요?",
+        "rubric": "k개 분할 번갈아 검증, 평균 성능과 분산, 데이터 누수 방지, 시계열은 시간 순서 분할."
+      },
+      "theory": {
+        "summary": "교차 검증은 데이터를 여러 묶음으로 나눠 번갈아 검증하며 성능을 여러 번 재는 방법입니다.",
+        "purpose": "한 번의 분할이 우연히 쉽거나 어려워서 성능을 잘못 믿는 것을 줄이기 위해서입니다.",
+        "usage": "k-겹으로 나눠 k번 학습·검증하고 평균과 편차를 봅니다. 스케일링 같은 전처리는 매 겹의 학습 데이터로만 적합합니다.",
+        "example": "데이터 1,000건을 5겹으로 나누면 200건씩 번갈아 검증하고, 5개 점수의 평균과 흩어짐으로 모델을 비교합니다.",
+        "caution": "시계열은 무작위로 섞으면 미래 정보가 새므로 시간 순서를 지키는 분할을 씁니다. 겹 수가 클수록 학습 시간이 늘어납니다.",
+        "easy": "시험을 한 번만 보면 운이 작용해요. 문제 묶음을 바꿔 가며 여러 번 보고 평균을 내면 실력을 더 믿을 수 있어요."
+      },
+      "meta": {
+        "en": "Cross-Validation",
+        "abbr": [
+          "CV",
+          "k-fold"
+        ],
+        "aliases": [
+          "교차검증",
+          "검증 집합",
+          "validation",
+          "폴드"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Machine Learning",
+      "difficulty": 2,
+      "order": 11,
+      "prerequisites": [
+        "overfitting"
+      ],
+      "related_terms": [
+        "교차검증",
+        "검증 집합",
+        "validation",
+        "폴드"
+      ],
+      "sources": [
+        {
+          "title": "scikit-learn user guide",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "sql-injection",
+      "lesson": {
+        "id": "sql-injection",
+        "title": "SQL 인젝션",
+        "category": "Security",
+        "note": "사용자 입력을 SQL 문자열에 그대로 이어 붙일 때 입력이 쿼리 구조를 바꿔 의도하지 않은 명령이 실행되는 취약점입니다. 매개변수화 쿼리로 막습니다.",
+        "question": "로그인 쿼리를 문자열 연결로 만들어 두었습니다. 가장 확실한 방어는?",
+        "options": [
+          "입력에서 따옴표만 지운다",
+          "매개변수화된 쿼리(prepared statement)를 사용한다",
+          "비밀번호를 길게 요구한다",
+          "오류 메시지를 화면에 자세히 보여 준다"
+        ],
+        "correct": 1,
+        "explanation": "값을 쿼리와 분리해 전달하면 입력이 SQL 구문으로 해석되지 않습니다. 필터링만으로는 우회되기 쉽습니다.",
+        "written": "SQL 인젝션이 발생하는 원리와 방어 방법을 설명해 주세요.",
+        "application": "검색 기능이 사용자 입력으로 동적 쿼리를 만듭니다. 안전하게 구현하는 방법은?",
+        "rubric": "입력이 구문으로 해석됨, 매개변수화 쿼리, 최소 권한 DB 계정, 허용 목록(정렬 컬럼 등). 이스케이프 단독 의존은 불충분."
+      },
+      "theory": {
+        "summary": "SQL 인젝션은 사용자 입력이 SQL 구문으로 해석되어 쿼리 구조가 바뀌는 취약점입니다.",
+        "purpose": "로그인 우회나 데이터 유출·삭제처럼 서비스 전체가 위험해지는 공격을 막기 위해서입니다.",
+        "usage": "값은 반드시 매개변수화된 쿼리(prepared statement, ORM 바인딩)로 전달하고, DB 계정에는 최소 권한만 줍니다. 정렬 컬럼처럼 바인딩이 안 되는 값은 허용 목록으로 검사합니다.",
+        "example": "검색어를 SELECT ... WHERE name='입력' 문자열로 이어 붙이면 입력의 따옴표로 조건이 바뀝니다. cursor.execute('... WHERE name=?', (입력,))처럼 분리하면 안전합니다.",
+        "caution": "따옴표 제거 같은 단순 필터링은 우회되기 쉽습니다. 상세 오류 메시지를 사용자에게 보여 주는 것도 공격 단서가 됩니다.",
+        "easy": "주문서에 '사과 3개'라고 적는 칸에 누가 '사과 3개, 그리고 금고 열어 줘'라고 쓰면 안 되죠. 값 칸과 명령 칸을 분리해 두는 거예요."
+      },
+      "meta": {
+        "en": "SQL Injection",
+        "abbr": [
+          "SQLi"
+        ],
+        "aliases": [
+          "인젝션",
+          "injection",
+          "매개변수화",
+          "prepared statement",
+          "보안"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Security",
+      "difficulty": 1,
+      "order": 12,
+      "prerequisites": [],
+      "related_terms": [
+        "인젝션",
+        "injection",
+        "매개변수화",
+        "prepared statement",
+        "보안"
+      ],
+      "sources": [
+        {
+          "title": "OWASP Cheat Sheet Series",
+          "url": "https://cheatsheetseries.owasp.org/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "password-hashing",
+      "lesson": {
+        "id": "password-hashing",
+        "title": "비밀번호 해싱",
+        "category": "Security",
+        "note": "비밀번호는 평문으로 저장하지 않고 솔트를 더한 뒤 bcrypt·scrypt·Argon2처럼 의도적으로 느린 해시로 저장합니다. 유출돼도 원문 복원과 대량 대조를 어렵게 합니다.",
+        "question": "사용자 비밀번호를 DB에 저장하는 방식으로 가장 알맞은 것은?",
+        "options": [
+          "빠른 해시 하나로 모든 사용자에게 같은 방식 적용",
+          "Base64로 인코딩해 저장한다",
+          "평문으로 저장해 복구 메일에 쓴다",
+          "사용자별 솔트와 Argon2·bcrypt 같은 느린 해시로 저장한다"
+        ],
+        "correct": 3,
+        "explanation": "솔트는 같은 비밀번호도 다른 해시가 되게 하고, 느린 해시는 무차별 대입 비용을 높입니다. Base64는 암호화가 아닙니다.",
+        "written": "비밀번호를 해시로 저장하는 이유와 솔트의 역할을 설명해 주세요.",
+        "application": "기존 서비스가 MD5로 비밀번호를 저장해 왔습니다. 안전하게 이전하는 방법은?",
+        "rubric": "평문 금지, 솔트, 느린 적응형 해시(bcrypt/Argon2/scrypt), 로그인 시 점진적 재해시 등 타당한 이전 전략."
+      },
+      "theory": {
+        "summary": "비밀번호 해싱은 비밀번호를 솔트와 함께 느린 해시로 변환해 원문 대신 저장하는 방법입니다.",
+        "purpose": "DB가 유출돼도 원래 비밀번호를 알아내거나 대량으로 대입해 맞추기 어렵게 하기 위해서입니다.",
+        "usage": "사용자마다 무작위 솔트를 쓰고 Argon2·bcrypt·scrypt 같은 라이브러리의 검증된 함수를 사용합니다. 로그인 때는 같은 방식으로 해시해 비교합니다.",
+        "example": "기존 MD5 해시는 사용자가 로그인할 때 새 해시(예: Argon2)로 다시 저장하는 점진 이전 방식이 흔합니다.",
+        "caution": "빠른 일반 해시(MD5·SHA-256 단독)나 Base64, 직접 만든 암호화는 부적합합니다. 직접 구현하지 말고 검증된 라이브러리를 쓰세요.",
+        "easy": "비밀번호를 믹서에 갈아 두고, 사람마다 다른 양념(솔트)을 섞는 거예요. 갈린 것을 되돌리기 어렵고, 같은 재료도 사람마다 다른 맛이 돼요."
+      },
+      "meta": {
+        "en": "Password Hashing",
+        "abbr": [
+          "bcrypt",
+          "Argon2"
+        ],
+        "aliases": [
+          "해시",
+          "hash",
+          "솔트",
+          "salt",
+          "scrypt",
+          "비밀번호 저장"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Security",
+      "difficulty": 1,
+      "order": 13,
+      "prerequisites": [],
+      "related_terms": [
+        "해시",
+        "hash",
+        "솔트",
+        "salt",
+        "scrypt",
+        "비밀번호 저장"
+      ],
+      "sources": [
+        {
+          "title": "OWASP Cheat Sheet Series",
+          "url": "https://cheatsheetseries.owasp.org/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "dns",
+      "lesson": {
+        "id": "dns",
+        "title": "DNS",
+        "category": "Network",
+        "note": "사람이 읽는 도메인 이름을 IP 주소로 바꿔 주는 분산 이름 조회 시스템입니다. 결과는 TTL 동안 캐시되어 변경이 곧바로 모두에게 반영되지는 않습니다.",
+        "question": "서버 IP를 바꾸고 DNS 레코드를 수정했는데 일부 사용자는 한동안 옛 서버로 접속합니다. 주된 이유는?",
+        "options": [
+          "이전 응답이 TTL이 끝날 때까지 캐시되어서",
+          "HTTP 메서드가 달라서",
+          "DNS는 IP를 바꿀 수 없어서",
+          "브라우저가 도메인을 지원하지 않아서"
+        ],
+        "correct": 0,
+        "explanation": "리졸버와 단말이 레코드를 TTL 동안 캐시합니다. 이전 전에 TTL을 낮추면 전환 시간이 줄어듭니다.",
+        "written": "DNS가 하는 일과 TTL의 의미를 설명해 주세요.",
+        "application": "무중단으로 서버를 이전하려 합니다. DNS를 어떻게 준비할까요?",
+        "rubric": "도메인→IP 조회, 캐시와 TTL, 이전 전 TTL 축소, 구/신 서버 동시 운영 기간."
+      },
+      "theory": {
+        "summary": "DNS는 도메인 이름을 IP 주소로 바꿔 주는 분산 조회 시스템입니다.",
+        "purpose": "사람이 외우기 쉬운 이름으로 서버를 찾고, 서버 위치가 바뀌어도 이름은 유지하기 위해서입니다.",
+        "usage": "A·AAAA 레코드는 IP, CNAME은 다른 이름으로의 별칭입니다. 응답은 TTL 동안 캐시되므로 이전 계획이 있으면 TTL을 미리 낮춥니다.",
+        "example": "서버 IP를 바꿀 때 하루 전부터 TTL을 300초로 낮추면, 레코드를 바꾼 뒤 대부분 사용자가 몇 분 안에 새 서버로 이동합니다.",
+        "caution": "레코드를 바꿔도 캐시 때문에 즉시 전파되지 않습니다. 구 서버를 TTL 기간 이상 함께 유지하세요.",
+        "easy": "전화번호부예요. 친구 이름으로 번호를 찾아요. 번호가 바뀌어도 사람들이 예전 번호를 한동안 외우고 있을 수 있어요."
+      },
+      "meta": {
+        "en": "Domain Name System",
+        "abbr": [
+          "DNS"
+        ],
+        "aliases": [
+          "도메인",
+          "domain",
+          "TTL",
+          "네임서버",
+          "name server",
+          "레코드"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Network",
+      "difficulty": 1,
+      "order": 14,
+      "prerequisites": [],
+      "related_terms": [
+        "도메인",
+        "domain",
+        "TTL",
+        "네임서버",
+        "name server",
+        "레코드"
+      ],
+      "sources": [
+        {
+          "title": "IETF RFC Editor",
+          "url": "https://www.rfc-editor.org/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "tcp-udp",
+      "lesson": {
+        "id": "tcp-udp",
+        "title": "TCP와 UDP",
+        "category": "Network",
+        "note": "TCP는 연결을 맺고 순서와 도착을 보장하며 재전송합니다. UDP는 연결 없이 빠르게 보내지만 손실·순서 변경을 스스로 처리하지 않습니다.",
+        "question": "실시간 음성 통화에서 약간의 패킷 손실이 있어도 지연을 줄이고 싶습니다. 더 흔한 선택은?",
+        "options": [
+          "UDP 기반 전송",
+          "FTP",
+          "DNS 질의만 반복",
+          "항상 TCP"
+        ],
+        "correct": 0,
+        "explanation": "지연에 민감한 실시간 미디어는 재전송 지연을 피하려 UDP를 쓰는 경우가 많습니다. 신뢰성이 필요하면 TCP가 적합합니다.",
+        "written": "TCP와 UDP의 차이를 설명해 주세요.",
+        "application": "파일 전송과 실시간 게임 위치 동기화에 각각 어떤 프로토콜이 적합하고 그 이유는?",
+        "rubric": "연결/신뢰성/순서 vs 비연결/저지연, 용도별 선택. UDP 위에서 애플리케이션이 신뢰성을 구현하는 대안 인정."
+      },
+      "theory": {
+        "summary": "TCP는 연결을 맺고 순서·도착을 보장하는 전송 방식이고, UDP는 연결 없이 빠르게 보내는 방식입니다.",
+        "purpose": "신뢰성이 중요한지 지연이 중요한지에 따라 알맞은 전송 방식을 고르기 위해서입니다.",
+        "usage": "웹·파일 전송·DB 연결처럼 정확해야 하면 TCP를 쓰고, 실시간 음성·영상·게임·DNS 질의처럼 지연에 민감하면 UDP를 쓰기도 합니다.",
+        "example": "파일 다운로드는 한 바이트라도 빠지면 안 되므로 TCP가 적합하고, 화상 통화는 오래된 패킷을 다시 받기보다 건너뛰는 편이 낫기에 UDP 기반이 흔합니다.",
+        "caution": "UDP가 무조건 빠르거나 TCP가 무조건 느린 것은 아닙니다. UDP 위에 애플리케이션이 재전송을 직접 구현하는 경우도 있습니다.",
+        "easy": "TCP는 '받았어요?' 확인하는 등기우편, UDP는 확인 없이 던지는 엽서예요. 등기는 정확하지만 느리고, 엽서는 빠르지만 잃어버릴 수 있어요."
+      },
+      "meta": {
+        "en": "TCP vs UDP",
+        "abbr": [
+          "TCP",
+          "UDP"
+        ],
+        "aliases": [
+          "전송 계층",
+          "transport layer",
+          "패킷",
+          "packet",
+          "신뢰성",
+          "소켓"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Network",
+      "difficulty": 1,
+      "order": 15,
+      "prerequisites": [],
+      "related_terms": [
+        "전송 계층",
+        "transport layer",
+        "패킷",
+        "packet",
+        "신뢰성",
+        "소켓"
+      ],
+      "sources": [
+        {
+          "title": "IETF RFC Editor",
+          "url": "https://www.rfc-editor.org/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "big-o",
+      "lesson": {
+        "id": "big-o",
+        "title": "시간 복잡도(Big-O)",
+        "category": "Algorithms",
+        "note": "입력 크기 n이 커질 때 연산 횟수가 어떻게 증가하는지 상한의 형태로 나타내는 표기입니다. 상수 계수와 낮은 차수는 무시합니다.",
+        "question": "정렬되지 않은 배열에서 값을 하나 찾는 선형 탐색의 시간 복잡도는?",
+        "options": [
+          "O(n)",
+          "O(n²)",
+          "O(1)",
+          "O(log n)"
+        ],
+        "correct": 0,
+        "explanation": "최악의 경우 모든 원소를 확인하므로 O(n)입니다. 정렬되어 있다면 이진 탐색으로 O(log n)이 가능합니다.",
+        "written": "Big-O 표기가 무엇을 나타내는지 설명해 주세요.",
+        "application": "데이터가 100배 늘어날 예정입니다. O(n log n)과 O(n²) 알고리즘 중 무엇을 선택하고 왜 그럴까요?",
+        "rubric": "입력 증가에 따른 증가율, 상수·낮은 차수 무시, 구체적 비교와 실제 측정의 필요."
+      },
+      "theory": {
+        "summary": "Big-O는 입력 크기 n이 커질 때 연산 횟수가 어떤 비율로 늘어나는지 나타내는 표기입니다.",
+        "purpose": "데이터가 커졌을 때 느려지는 알고리즘을 미리 가려내기 위해서입니다.",
+        "usage": "코드를 보고 반복 구조로 증가율(O(1), O(log n), O(n), O(n log n), O(n²))을 추정하고, 필요하면 실제로 측정해 확인합니다.",
+        "example": "n=100만일 때 O(n) 선형 탐색은 최대 100만 번, 정렬된 배열의 이진 탐색(O(log n))은 약 20번이면 됩니다.",
+        "caution": "Big-O는 증가율이지 실제 속도가 아닙니다. 데이터가 작으면 상수 비용이 더 큰 영향을 주므로 측정이 필요합니다.",
+        "easy": "사람이 10명이면 악수 한 번씩이 금방이지만, 모든 쌍끼리 악수하면 사람이 늘수록 훨씬 빨리 늘어나요. 그 늘어나는 속도를 말하는 거예요."
+      },
+      "meta": {
+        "en": "Big-O Notation",
+        "abbr": [
+          "O(n)"
+        ],
+        "aliases": [
+          "빅오",
+          "시간 복잡도",
+          "time complexity",
+          "공간 복잡도",
+          "알고리즘"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Algorithms",
+      "difficulty": 1,
+      "order": 16,
+      "prerequisites": [],
+      "related_terms": [
+        "빅오",
+        "시간 복잡도",
+        "time complexity",
+        "공간 복잡도",
+        "알고리즘"
+      ],
+      "sources": [
+        {
+          "title": "MIT OpenCourseWare algorithms",
+          "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "hash-table",
+      "lesson": {
+        "id": "hash-table",
+        "title": "해시 테이블",
+        "category": "Algorithms",
+        "note": "키를 해시 함수로 위치에 대응시켜 평균 O(1)에 조회·삽입하는 자료구조입니다. 서로 다른 키가 같은 위치에 오는 충돌은 체이닝이나 개방 주소법으로 처리합니다.",
+        "question": "키로 값을 자주 찾는 데이터에 해시 테이블이 유리한 이유는?",
+        "options": [
+          "평균적으로 상수 시간에 조회할 수 있어서",
+          "충돌이 절대 일어나지 않아서",
+          "메모리를 전혀 쓰지 않아서",
+          "항상 정렬된 순서를 보장해서"
+        ],
+        "correct": 0,
+        "explanation": "좋은 해시 함수와 적절한 크기에서는 평균 O(1)이지만 충돌이 많으면 느려집니다. 정렬 순서는 보장하지 않습니다.",
+        "written": "해시 테이블이 동작하는 방식과 충돌 처리를 설명해 주세요.",
+        "application": "단어 빈도를 세는 프로그램을 설계합니다. 해시 테이블을 쓰면 어떤 이점과 주의점이 있을까요?",
+        "rubric": "해시 함수→버킷, 평균 O(1), 충돌 처리, 최악 경우와 순서 비보장."
+      },
+      "theory": {
+        "summary": "해시 테이블은 키를 해시 함수로 위치에 대응시켜 평균 상수 시간에 값을 찾는 자료구조입니다.",
+        "purpose": "키로 값을 자주 찾는 문제(캐시, 빈도 계산, 중복 검사)를 빠르게 풀기 위해서입니다.",
+        "usage": "언어의 dict·Map·HashMap을 쓰고, 키는 변하지 않는 값을 사용합니다. 충돌이 늘면 내부적으로 크기를 늘려 성능을 유지합니다.",
+        "example": "단어 빈도를 셀 때 counts[word] += 1처럼 단어를 키로 쓰면 글 전체를 한 번 훑어 O(n)에 집계합니다.",
+        "caution": "충돌이 많으면 최악에는 느려질 수 있습니다. 정렬 순서는 기본적으로 보장되지 않고, 순서 보장은 언어별 규칙을 확인하세요.",
+        "easy": "번호표를 보고 사물함 칸을 바로 찾아가는 거예요. 줄을 서서 하나하나 확인하지 않아도 돼요."
+      },
+      "meta": {
+        "en": "Hash Table",
+        "abbr": [
+          "HashMap",
+          "dict"
+        ],
+        "aliases": [
+          "해시 맵",
+          "hash map",
+          "해시 함수",
+          "충돌",
+          "collision",
+          "딕셔너리"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Algorithms",
+      "difficulty": 2,
+      "order": 17,
+      "prerequisites": [
+        "big-o"
+      ],
+      "related_terms": [
+        "해시 맵",
+        "hash map",
+        "해시 함수",
+        "충돌",
+        "collision",
+        "딕셔너리"
+      ],
+      "sources": [
+        {
+          "title": "MIT OpenCourseWare algorithms",
+          "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "git-branch",
+      "lesson": {
+        "id": "git-branch",
+        "title": "Git 브랜치",
+        "category": "Tools",
+        "note": "브랜치는 커밋을 가리키는 가벼운 이름표입니다. 기능별로 작업을 분리하고 병합(merge)이나 리베이스로 합칩니다. 이미 공유한 브랜치의 리베이스는 협업자에게 혼란을 줍니다.",
+        "question": "새 기능을 다른 사람 작업과 분리해 개발하려면 가장 알맞은 방법은?",
+        "options": [
+          "커밋 없이 파일만 공유한다",
+          "main에서 바로 작업한다",
+          "기능 브랜치를 만들어 작업한 뒤 병합한다",
+          "저장소를 복사해 파일을 직접 합친다"
+        ],
+        "correct": 2,
+        "explanation": "브랜치로 변경을 분리하면 검토와 되돌리기가 쉽습니다. 공유된 브랜치의 히스토리를 다시 쓰는 것은 피합니다.",
+        "written": "Git 브랜치의 개념과 병합의 목적을 설명해 주세요.",
+        "application": "여러 명이 같은 파일을 수정해 병합 충돌이 났습니다. 어떻게 해결하고 재발을 줄일까요?",
+        "rubric": "브랜치=커밋 포인터, 병합/리베이스 차이, 충돌 해결 절차, 작은 단위 병합·소통."
+      },
+      "theory": {
+        "summary": "브랜치는 커밋을 가리키는 가벼운 이름표로, 작업을 분리해 병렬로 개발하게 해 줍니다.",
+        "purpose": "기능 개발이나 실험이 안정적인 main 브랜치를 건드리지 않고 독립적으로 진행되도록 하기 위해서입니다.",
+        "usage": "git switch -c 기능명으로 브랜치를 만들고 커밋한 뒤, 리뷰를 거쳐 merge 또는 rebase로 합칩니다. 충돌은 파일에서 직접 해결하고 커밋합니다.",
+        "example": "로그인 기능은 feature/login 브랜치에서 개발하고 풀 리퀘스트로 검토한 뒤 main에 병합합니다.",
+        "caution": "이미 공동으로 쓰는 브랜치를 rebase로 다시 쓰면 다른 사람의 기록과 어긋납니다. 브랜치를 오래 방치하면 충돌이 커지므로 작게 자주 합치세요.",
+        "easy": "문서 원본은 그대로 두고 복사본에 고쳐 본 뒤, 마음에 들면 원본에 합치는 것과 같아요. 실수해도 원본은 안전해요."
+      },
+      "meta": {
+        "en": "Git Branch",
+        "abbr": [
+          "git"
+        ],
+        "aliases": [
+          "브랜치",
+          "merge",
+          "병합",
+          "rebase",
+          "리베이스",
+          "충돌 해결",
+          "pull request"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Tools",
+      "difficulty": 1,
+      "order": 18,
+      "prerequisites": [],
+      "related_terms": [
+        "브랜치",
+        "merge",
+        "병합",
+        "rebase",
+        "리베이스",
+        "충돌 해결",
+        "pull request"
+      ],
+      "sources": [
+        {
+          "title": "Git documentation",
+          "url": "https://git-scm.com/docs",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "race-condition",
+      "lesson": {
+        "id": "race-condition",
+        "title": "경쟁 상태",
+        "category": "Concurrency",
+        "note": "여러 실행 흐름이 공유 자원에 접근할 때 실행 순서에 따라 결과가 달라지는 버그입니다. 락, 원자적 연산, 불변 데이터, 트랜잭션 등으로 보호합니다.",
+        "question": "두 요청이 동시에 재고를 읽고 각각 1을 빼서 저장해 재고가 한 번만 줄었습니다. 이 문제의 이름은?",
+        "options": [
+          "캐시 적중",
+          "메모리 누수",
+          "경쟁 상태",
+          "정규화 부족"
+        ],
+        "correct": 2,
+        "explanation": "읽기-수정-쓰기가 원자적이지 않아 갱신이 덮어써졌습니다. 원자적 UPDATE나 락, 낙관적 버전 검사로 해결합니다.",
+        "written": "경쟁 상태가 무엇이고 왜 재현이 어려운지 설명해 주세요.",
+        "application": "재고 차감 API에서 가끔 수량이 틀립니다. 원인을 어떻게 찾고 어떻게 고칠까요?",
+        "rubric": "비원자적 읽기-수정-쓰기, 실행 순서 의존, 락/원자 연산/버전 검사/트랜잭션, 재현 어려움."
+      },
+      "theory": {
+        "summary": "경쟁 상태는 여러 실행 흐름이 공유 자원을 다룰 때 실행 순서에 따라 결과가 달라지는 버그입니다.",
+        "purpose": "가끔만 틀리는 재현하기 어려운 오류(재고 오차, 이중 처리)를 예방하기 위해 알아야 합니다.",
+        "usage": "읽고-수정하고-쓰는 단계를 원자적으로 만듭니다. DB의 UPDATE ... SET n=n-1, 락, 낙관적 버전 검사, 트랜잭션, 불변 데이터를 사용합니다.",
+        "example": "재고가 1개 남았을 때 두 요청이 동시에 읽고 각각 차감해 저장하면 한 번만 줄거나 음수가 될 수 있습니다. UPDATE stock SET n=n-1 WHERE n>0로 한 번에 처리합니다.",
+        "caution": "락을 너무 넓게 쓰면 성능이 떨어지고 데드락 위험이 생깁니다. 테스트에서 안 보여도 부하에서 나타날 수 있습니다.",
+        "easy": "화장실 문이 잠기지 않으면 두 사람이 동시에 들어가요. 한 번에 한 사람만 쓰게 잠금장치를 다는 거예요."
+      },
+      "meta": {
+        "en": "Race Condition",
+        "abbr": [
+          "race"
+        ],
+        "aliases": [
+          "레이스 컨디션",
+          "동시성",
+          "concurrency",
+          "락",
+          "lock",
+          "원자성",
+          "데드락"
+        ],
+        "added": "2026-12-03"
+      },
+      "category": "Concurrency",
+      "difficulty": 2,
+      "order": 19,
+      "prerequisites": [
+        "transaction"
+      ],
+      "related_terms": [
+        "레이스 컨디션",
+        "동시성",
+        "concurrency",
+        "락",
+        "lock",
+        "원자성",
+        "데드락"
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL concurrency control",
+          "url": "https://www.postgresql.org/docs/current/mvcc.html",
+          "authority": "primary",
+          "verification": "pending"
+        }
+      ],
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "transaction:mcq:v1",
+      "concept_id": "transaction",
+      "kind": "mcq",
+      "prompt": "계좌 이체에서 출금만 저장되는 일을 막으려면?",
+      "rubric": "원자성, 커밋/롤백, 격리 수준과 동시성의 구분. 락/낙관적 동시성 등 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "출금과 입금을 하나의 트랜잭션으로 묶는다",
+        "조회 결과를 캐싱한다",
+        "인덱스를 삭제한다",
+        "프론트엔드에서만 잔액을 확인한다"
+      ],
+      "correct": 0,
+      "explanation": "출금과 입금의 원자성을 보장해야 합니다. 트랜잭션은 동시성 문제를 무조건 모두 해결하지는 않습니다."
+    },
+    {
+      "id": "transaction:written:v1",
+      "concept_id": "transaction",
+      "kind": "written",
+      "prompt": "트랜잭션의 목적과 커밋·롤백의 차이를 설명해 주세요.",
+      "rubric": "원자성, 커밋/롤백, 격리 수준과 동시성의 구분. 락/낙관적 동시성 등 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "transaction:application:v1",
+      "concept_id": "transaction",
+      "kind": "application",
+      "prompt": "동시 계좌 이체가 발생합니다. 트랜잭션과 격리 수준을 어떻게 활용할지 설명해 주세요.",
+      "rubric": "원자성, 커밋/롤백, 격리 수준과 동시성의 구분. 락/낙관적 동시성 등 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "http:mcq:v1",
+      "concept_id": "http",
+      "kind": "mcq",
+      "prompt": "결제 요청이 타임아웃되어 재시도할 때 중복 결제를 막는 방법은?",
+      "rubric": "동일 요청의 의도된 효과, 응답과 상태의 구분, 멱등 키/중복 처리/원자적 저장.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "요청을 무조건 두 번 전송한다",
+        "같은 작업의 멱등 키를 재사용하고 서버가 중복을 처리한다",
+        "HTTP 대신 JSON을 사용한다",
+        "응답 코드를 숨긴다"
+      ],
+      "correct": 1,
+      "explanation": "서버가 동일 작업의 키와 결과를 원자적으로 관리해야 합니다. POST라는 이유만으로 멱등성이 생기지는 않습니다."
+    },
+    {
+      "id": "http:written:v1",
+      "concept_id": "http",
+      "kind": "written",
+      "prompt": "HTTP 멱등성의 의미와 재시도에서 중요한 이유를 설명해 주세요.",
+      "rubric": "동일 요청의 의도된 효과, 응답과 상태의 구분, 멱등 키/중복 처리/원자적 저장.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "http:application:v1",
+      "concept_id": "http",
+      "kind": "application",
+      "prompt": "결제 응답이 끊겼습니다. 안전한 재시도를 위해 클라이언트와 서버를 어떻게 설계할까요?",
+      "rubric": "동일 요청의 의도된 효과, 응답과 상태의 구분, 멱등 키/중복 처리/원자적 저장.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "index:mcq:v1",
+      "concept_id": "index",
+      "kind": "mcq",
+      "prompt": "인덱스를 추가할 때 함께 고려해야 할 비용은?",
+      "rubric": "조회 탐색 비용, 쓰기/공간 비용, 조건/정렬/선택도/실행 계획, 합리적 측정 전략.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "JSON 크기만 증가한다",
+        "조회는 항상 느려진다",
+        "쓰기 유지 비용과 저장 공간이 늘 수 있다",
+        "트랜잭션을 사용할 수 없다"
+      ],
+      "correct": 2,
+      "explanation": "쿼리 패턴과 선택도, 실행 계획을 확인하고 읽기 이득과 쓰기 비용을 비교합니다."
+    },
+    {
+      "id": "index:written:v1",
+      "concept_id": "index",
+      "kind": "written",
+      "prompt": "DB 인덱스의 목적과 장단점을 설명해 주세요.",
+      "rubric": "조회 탐색 비용, 쓰기/공간 비용, 조건/정렬/선택도/실행 계획, 합리적 측정 전략.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "index:application:v1",
+      "concept_id": "index",
+      "kind": "application",
+      "prompt": "조회와 쓰기가 모두 많은 주문 테이블입니다. 인덱스를 추가할지 어떤 근거로 결정할까요?",
+      "rubric": "조회 탐색 비용, 쓰기/공간 비용, 조건/정렬/선택도/실행 계획, 합리적 측정 전략.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "react-state:mcq:v1",
+      "concept_id": "react-state",
+      "kind": "mcq",
+      "prompt": "이전 카운트에 의존해 React 상태를 안전하게 증가시키려면?",
+      "rubric": "상태 보존/리렌더링, 불변 갱신, 이전 상태에 의존하는 함수형 갱신.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "일반 지역 변수만 바꾼다",
+        "화면 DOM을 직접 지운다",
+        "state 값을 직접 수정한다",
+        "setCount(prev => prev + 1)을 사용한다"
+      ],
+      "correct": 3,
+      "explanation": "함수형 갱신은 큐에서 직전 상태를 받아 계산합니다. 직접 변경만으로 렌더링을 요청할 수 없습니다."
+    },
+    {
+      "id": "react-state:written:v1",
+      "concept_id": "react-state",
+      "kind": "written",
+      "prompt": "React 상태와 일반 지역 변수의 차이를 설명해 주세요.",
+      "rubric": "상태 보존/리렌더링, 불변 갱신, 이전 상태에 의존하는 함수형 갱신.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "react-state:application:v1",
+      "concept_id": "react-state",
+      "kind": "application",
+      "prompt": "빠른 연속 클릭에서 카운터 증가가 누락됩니다. 상태 갱신을 어떻게 작성하고 확인할까요?",
+      "rubric": "상태 보존/리렌더링, 불변 갱신, 이전 상태에 의존하는 함수형 갱신.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "data-leakage:mcq:v1",
+      "concept_id": "data-leakage",
+      "kind": "mcq",
+      "prompt": "검증 데이터의 정보가 학습에 새는 것을 줄이는 방법은?",
+      "rubric": "예측 시점 가용 정보, train-only fit, 시간 순 분할/미래 정보 방지, 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "전체 데이터에 스케일러를 적합한 후 분할한다",
+        "테스트 정답을 입력 변수에 넣는다",
+        "학습 데이터로만 스케일러를 적합한다",
+        "검증 점수가 높으면 분할을 생략한다"
+      ],
+      "correct": 2,
+      "explanation": "분할 후 학습 집합으로 전처리를 적합합니다. 시계열이면 미래 정보와 시간 순서도 확인합니다."
+    },
+    {
+      "id": "data-leakage:written:v1",
+      "concept_id": "data-leakage",
+      "kind": "written",
+      "prompt": "데이터 누수가 무엇이고 평가를 왜 왜곡하는지 설명해 주세요.",
+      "rubric": "예측 시점 가용 정보, train-only fit, 시간 순 분할/미래 정보 방지, 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "data-leakage:application:v1",
+      "concept_id": "data-leakage",
+      "kind": "application",
+      "prompt": "미래 주가 예측 모델을 평가합니다. 데이터 분할과 전처리를 어떻게 설계할까요?",
+      "rubric": "예측 시점 가용 정보, train-only fit, 시간 순 분할/미래 정보 방지, 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "normalization:mcq:v1",
+      "concept_id": "normalization",
+      "kind": "mcq",
+      "prompt": "고객 주소가 주문 행마다 복사되어 있어 주소를 바꾸면 일부 행만 바뀝니다. 가장 알맞은 개선은?",
+      "rubric": "중복 제거, 갱신 이상 방지, 키 참조. 과도한 JOIN 비용과 읽기 중심 시 의도적 비정규화의 타당성.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "인덱스를 모두 삭제한다",
+        "고객 테이블을 분리하고 주문은 고객 ID로 참조한다",
+        "주문 행을 더 많이 복사해 둔다",
+        "주소 컬럼을 JSON 문자열로 바꾼다"
+      ],
+      "correct": 1,
+      "explanation": "고객 정보를 한 곳에만 두고 키로 참조하면 변경이 한 번에 일관되게 반영됩니다. 다만 과도한 분리는 JOIN 비용을 늘립니다."
+    },
+    {
+      "id": "normalization:written:v1",
+      "concept_id": "normalization",
+      "kind": "written",
+      "prompt": "정규화의 목적과 장단점을 설명해 주세요.",
+      "rubric": "중복 제거, 갱신 이상 방지, 키 참조. 과도한 JOIN 비용과 읽기 중심 시 의도적 비정규화의 타당성.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "normalization:application:v1",
+      "concept_id": "normalization",
+      "kind": "application",
+      "prompt": "조회가 매우 많은 통계 화면이 있습니다. 정규화를 유지할지 일부 비정규화할지 어떤 근거로 정할까요?",
+      "rubric": "중복 제거, 갱신 이상 방지, 키 참조. 과도한 JOIN 비용과 읽기 중심 시 의도적 비정규화의 타당성.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "n-plus-one:mcq:v1",
+      "concept_id": "n-plus-one",
+      "kind": "mcq",
+      "prompt": "게시글 100개를 조회하면서 글마다 작성자를 따로 조회해 쿼리가 101번 나갑니다. 해결 방법은?",
+      "rubric": "1+N 쿼리 구조, 왕복 횟수 증가, JOIN/일괄 조회/eager loading, 쿼리 로그·개수 측정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "게시글 수를 100개로 고정한다",
+        "쿼리마다 sleep을 넣는다",
+        "서버 메모리를 늘린다",
+        "JOIN이나 IN 조건으로 작성자를 한 번에 가져온다"
+      ],
+      "correct": 3,
+      "explanation": "연관 데이터를 JOIN, 일괄 조회(IN), eager loading으로 묶어 가져오면 쿼리 수가 크게 줄어듭니다."
+    },
+    {
+      "id": "n-plus-one:written:v1",
+      "concept_id": "n-plus-one",
+      "kind": "written",
+      "prompt": "N+1 쿼리가 무엇이고 왜 문제인지 설명해 주세요.",
+      "rubric": "1+N 쿼리 구조, 왕복 횟수 증가, JOIN/일괄 조회/eager loading, 쿼리 로그·개수 측정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "n-plus-one:application:v1",
+      "concept_id": "n-plus-one",
+      "kind": "application",
+      "prompt": "ORM으로 만든 목록 API가 느립니다. N+1을 어떻게 확인하고 고칠까요?",
+      "rubric": "1+N 쿼리 구조, 왕복 횟수 증가, JOIN/일괄 조회/eager loading, 쿼리 로그·개수 측정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "rest:mcq:v1",
+      "concept_id": "rest",
+      "kind": "mcq",
+      "prompt": "주문 하나를 조회하는 REST 스타일 요청으로 가장 알맞은 것은?",
+      "rubric": "자원 중심 URL, 메서드 의미(GET/POST/PUT/PATCH/DELETE), 무상태, 적절한 상태 코드. 타당한 대안 설계 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "GET /doOrderLookup/7",
+        "DELETE /orders/7",
+        "POST /getOrder?id=7",
+        "GET /orders/7"
+      ],
+      "correct": 3,
+      "explanation": "자원(/orders/7)을 URL로, 조회라는 행위를 GET으로 표현합니다. DELETE는 삭제입니다."
+    },
+    {
+      "id": "rest:written:v1",
+      "concept_id": "rest",
+      "kind": "written",
+      "prompt": "REST에서 자원과 HTTP 메서드의 역할을 설명해 주세요.",
+      "rubric": "자원 중심 URL, 메서드 의미(GET/POST/PUT/PATCH/DELETE), 무상태, 적절한 상태 코드. 타당한 대안 설계 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "rest:application:v1",
+      "concept_id": "rest",
+      "kind": "application",
+      "prompt": "주문 취소 기능의 API를 설계합니다. URL, 메서드, 상태 코드를 어떻게 정할까요?",
+      "rubric": "자원 중심 URL, 메서드 의미(GET/POST/PUT/PATCH/DELETE), 무상태, 적절한 상태 코드. 타당한 대안 설계 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "cors:mcq:v1",
+      "concept_id": "cors",
+      "kind": "mcq",
+      "prompt": "프론트엔드(localhost:3000)가 API(localhost:8000)를 호출할 때 브라우저가 응답을 막습니다. 올바른 조치는?",
+      "rubric": "출처(스킴·호스트·포트), 서버의 허용 헤더, 브라우저 정책, 와일드카드 남용·자격 증명 주의.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "HTTP를 FTP로 바꾼다",
+        "프론트엔드 코드에서 오류를 무시한다",
+        "API 서버가 허용할 출처를 Access-Control-Allow-Origin 등으로 응답한다",
+        "브라우저 대신 모든 사용자에게 보안 설정 해제를 안내한다"
+      ],
+      "correct": 2,
+      "explanation": "서버가 신뢰하는 출처만 헤더로 허용해야 합니다. CORS는 브라우저 동작이라 서버 간 호출에는 적용되지 않습니다."
+    },
+    {
+      "id": "cors:written:v1",
+      "concept_id": "cors",
+      "kind": "written",
+      "prompt": "CORS가 필요한 이유와 동작 방식을 설명해 주세요.",
+      "rubric": "출처(스킴·호스트·포트), 서버의 허용 헤더, 브라우저 정책, 와일드카드 남용·자격 증명 주의.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "cors:application:v1",
+      "concept_id": "cors",
+      "kind": "application",
+      "prompt": "여러 도메인의 프론트엔드가 한 API를 씁니다. CORS를 어떻게 안전하게 설정할까요?",
+      "rubric": "출처(스킴·호스트·포트), 서버의 허용 헤더, 브라우저 정책, 와일드카드 남용·자격 증명 주의.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "event-loop:mcq:v1",
+      "concept_id": "event-loop",
+      "kind": "mcq",
+      "prompt": "버튼을 누르면 5초짜리 반복 계산을 동기로 실행하고, 그동안 화면이 멈춥니다. 원인은?",
+      "rubric": "단일 스레드, 콜 스택/태스크 큐, 비동기 콜백, 긴 작업 분할·Worker 사용.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "호출 스택이 길게 점유되어 이벤트 루프가 다른 작업을 처리하지 못해서",
+        "CSS가 너무 많아서",
+        "브라우저가 인터넷을 차단해서",
+        "서버 DB가 잠겨서"
+      ],
+      "correct": 0,
+      "explanation": "긴 동기 작업이 단일 스레드를 점유합니다. 작업을 쪼개거나 Web Worker, 비동기 처리로 나누어야 합니다."
+    },
+    {
+      "id": "event-loop:written:v1",
+      "concept_id": "event-loop",
+      "kind": "written",
+      "prompt": "이벤트 루프와 콜 스택의 관계를 설명해 주세요.",
+      "rubric": "단일 스레드, 콜 스택/태스크 큐, 비동기 콜백, 긴 작업 분할·Worker 사용.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "event-loop:application:v1",
+      "concept_id": "event-loop",
+      "kind": "application",
+      "prompt": "무거운 계산 때문에 UI가 멈춥니다. 어떻게 원인을 찾고 개선할까요?",
+      "rubric": "단일 스레드, 콜 스택/태스크 큐, 비동기 콜백, 긴 작업 분할·Worker 사용.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "overfitting:mcq:v1",
+      "concept_id": "overfitting",
+      "kind": "mcq",
+      "prompt": "학습 정확도는 99%인데 검증 정확도는 70%입니다. 가장 먼저 의심할 문제는?",
+      "rubric": "학습-검증 격차, 정규화/데이터 증가/단순화/조기 종료, 검증 설계. 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "과적합",
+        "데이터가 너무 깨끗함",
+        "GPU 부족",
+        "과소적합"
+      ],
+      "correct": 0,
+      "explanation": "학습과 검증의 큰 격차는 과적합의 전형적 신호입니다. 데이터 확대, 정규화, 모델 단순화, 조기 종료 등을 검토합니다."
+    },
+    {
+      "id": "overfitting:written:v1",
+      "concept_id": "overfitting",
+      "kind": "written",
+      "prompt": "과적합이 무엇이고 어떻게 알아차리는지 설명해 주세요.",
+      "rubric": "학습-검증 격차, 정규화/데이터 증가/단순화/조기 종료, 검증 설계. 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "overfitting:application:v1",
+      "concept_id": "overfitting",
+      "kind": "application",
+      "prompt": "검증 성능이 학습보다 크게 낮은 모델을 받았습니다. 어떤 순서로 원인을 좁히고 줄일까요?",
+      "rubric": "학습-검증 격차, 정규화/데이터 증가/단순화/조기 종료, 검증 설계. 타당한 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "cross-validation:mcq:v1",
+      "concept_id": "cross-validation",
+      "kind": "mcq",
+      "prompt": "데이터가 적어 한 번의 학습/검증 분할 결과가 들쭉날쭉합니다. 더 안정적으로 평가하려면?",
+      "rubric": "k개 분할 번갈아 검증, 평균 성능과 분산, 데이터 누수 방지, 시계열은 시간 순서 분할.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "점수가 가장 높은 분할만 보고한다",
+        "테스트 정답을 입력에 넣는다",
+        "검증 집합을 학습에 합친다",
+        "k-겹 교차 검증을 사용한다"
+      ],
+      "correct": 3,
+      "explanation": "k-겹 교차 검증은 모든 데이터를 한 번씩 검증에 쓰고 평균을 냅니다. 전처리도 겹마다 학습 쪽으로만 적합해야 누수를 막습니다."
+    },
+    {
+      "id": "cross-validation:written:v1",
+      "concept_id": "cross-validation",
+      "kind": "written",
+      "prompt": "교차 검증의 방법과 장점을 설명해 주세요.",
+      "rubric": "k개 분할 번갈아 검증, 평균 성능과 분산, 데이터 누수 방지, 시계열은 시간 순서 분할.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "cross-validation:application:v1",
+      "concept_id": "cross-validation",
+      "kind": "application",
+      "prompt": "시계열 데이터에 교차 검증을 적용하려 합니다. 무엇을 조심하고 어떻게 나눌까요?",
+      "rubric": "k개 분할 번갈아 검증, 평균 성능과 분산, 데이터 누수 방지, 시계열은 시간 순서 분할.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "sql-injection:mcq:v1",
+      "concept_id": "sql-injection",
+      "kind": "mcq",
+      "prompt": "로그인 쿼리를 문자열 연결로 만들어 두었습니다. 가장 확실한 방어는?",
+      "rubric": "입력이 구문으로 해석됨, 매개변수화 쿼리, 최소 권한 DB 계정, 허용 목록(정렬 컬럼 등). 이스케이프 단독 의존은 불충분.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "입력에서 따옴표만 지운다",
+        "매개변수화된 쿼리(prepared statement)를 사용한다",
+        "비밀번호를 길게 요구한다",
+        "오류 메시지를 화면에 자세히 보여 준다"
+      ],
+      "correct": 1,
+      "explanation": "값을 쿼리와 분리해 전달하면 입력이 SQL 구문으로 해석되지 않습니다. 필터링만으로는 우회되기 쉽습니다."
+    },
+    {
+      "id": "sql-injection:written:v1",
+      "concept_id": "sql-injection",
+      "kind": "written",
+      "prompt": "SQL 인젝션이 발생하는 원리와 방어 방법을 설명해 주세요.",
+      "rubric": "입력이 구문으로 해석됨, 매개변수화 쿼리, 최소 권한 DB 계정, 허용 목록(정렬 컬럼 등). 이스케이프 단독 의존은 불충분.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "sql-injection:application:v1",
+      "concept_id": "sql-injection",
+      "kind": "application",
+      "prompt": "검색 기능이 사용자 입력으로 동적 쿼리를 만듭니다. 안전하게 구현하는 방법은?",
+      "rubric": "입력이 구문으로 해석됨, 매개변수화 쿼리, 최소 권한 DB 계정, 허용 목록(정렬 컬럼 등). 이스케이프 단독 의존은 불충분.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "password-hashing:mcq:v1",
+      "concept_id": "password-hashing",
+      "kind": "mcq",
+      "prompt": "사용자 비밀번호를 DB에 저장하는 방식으로 가장 알맞은 것은?",
+      "rubric": "평문 금지, 솔트, 느린 적응형 해시(bcrypt/Argon2/scrypt), 로그인 시 점진적 재해시 등 타당한 이전 전략.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "빠른 해시 하나로 모든 사용자에게 같은 방식 적용",
+        "Base64로 인코딩해 저장한다",
+        "평문으로 저장해 복구 메일에 쓴다",
+        "사용자별 솔트와 Argon2·bcrypt 같은 느린 해시로 저장한다"
+      ],
+      "correct": 3,
+      "explanation": "솔트는 같은 비밀번호도 다른 해시가 되게 하고, 느린 해시는 무차별 대입 비용을 높입니다. Base64는 암호화가 아닙니다."
+    },
+    {
+      "id": "password-hashing:written:v1",
+      "concept_id": "password-hashing",
+      "kind": "written",
+      "prompt": "비밀번호를 해시로 저장하는 이유와 솔트의 역할을 설명해 주세요.",
+      "rubric": "평문 금지, 솔트, 느린 적응형 해시(bcrypt/Argon2/scrypt), 로그인 시 점진적 재해시 등 타당한 이전 전략.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "password-hashing:application:v1",
+      "concept_id": "password-hashing",
+      "kind": "application",
+      "prompt": "기존 서비스가 MD5로 비밀번호를 저장해 왔습니다. 안전하게 이전하는 방법은?",
+      "rubric": "평문 금지, 솔트, 느린 적응형 해시(bcrypt/Argon2/scrypt), 로그인 시 점진적 재해시 등 타당한 이전 전략.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "dns:mcq:v1",
+      "concept_id": "dns",
+      "kind": "mcq",
+      "prompt": "서버 IP를 바꾸고 DNS 레코드를 수정했는데 일부 사용자는 한동안 옛 서버로 접속합니다. 주된 이유는?",
+      "rubric": "도메인→IP 조회, 캐시와 TTL, 이전 전 TTL 축소, 구/신 서버 동시 운영 기간.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "이전 응답이 TTL이 끝날 때까지 캐시되어서",
+        "HTTP 메서드가 달라서",
+        "DNS는 IP를 바꿀 수 없어서",
+        "브라우저가 도메인을 지원하지 않아서"
+      ],
+      "correct": 0,
+      "explanation": "리졸버와 단말이 레코드를 TTL 동안 캐시합니다. 이전 전에 TTL을 낮추면 전환 시간이 줄어듭니다."
+    },
+    {
+      "id": "dns:written:v1",
+      "concept_id": "dns",
+      "kind": "written",
+      "prompt": "DNS가 하는 일과 TTL의 의미를 설명해 주세요.",
+      "rubric": "도메인→IP 조회, 캐시와 TTL, 이전 전 TTL 축소, 구/신 서버 동시 운영 기간.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "dns:application:v1",
+      "concept_id": "dns",
+      "kind": "application",
+      "prompt": "무중단으로 서버를 이전하려 합니다. DNS를 어떻게 준비할까요?",
+      "rubric": "도메인→IP 조회, 캐시와 TTL, 이전 전 TTL 축소, 구/신 서버 동시 운영 기간.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "tcp-udp:mcq:v1",
+      "concept_id": "tcp-udp",
+      "kind": "mcq",
+      "prompt": "실시간 음성 통화에서 약간의 패킷 손실이 있어도 지연을 줄이고 싶습니다. 더 흔한 선택은?",
+      "rubric": "연결/신뢰성/순서 vs 비연결/저지연, 용도별 선택. UDP 위에서 애플리케이션이 신뢰성을 구현하는 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "UDP 기반 전송",
+        "FTP",
+        "DNS 질의만 반복",
+        "항상 TCP"
+      ],
+      "correct": 0,
+      "explanation": "지연에 민감한 실시간 미디어는 재전송 지연을 피하려 UDP를 쓰는 경우가 많습니다. 신뢰성이 필요하면 TCP가 적합합니다."
+    },
+    {
+      "id": "tcp-udp:written:v1",
+      "concept_id": "tcp-udp",
+      "kind": "written",
+      "prompt": "TCP와 UDP의 차이를 설명해 주세요.",
+      "rubric": "연결/신뢰성/순서 vs 비연결/저지연, 용도별 선택. UDP 위에서 애플리케이션이 신뢰성을 구현하는 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "tcp-udp:application:v1",
+      "concept_id": "tcp-udp",
+      "kind": "application",
+      "prompt": "파일 전송과 실시간 게임 위치 동기화에 각각 어떤 프로토콜이 적합하고 그 이유는?",
+      "rubric": "연결/신뢰성/순서 vs 비연결/저지연, 용도별 선택. UDP 위에서 애플리케이션이 신뢰성을 구현하는 대안 인정.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "big-o:mcq:v1",
+      "concept_id": "big-o",
+      "kind": "mcq",
+      "prompt": "정렬되지 않은 배열에서 값을 하나 찾는 선형 탐색의 시간 복잡도는?",
+      "rubric": "입력 증가에 따른 증가율, 상수·낮은 차수 무시, 구체적 비교와 실제 측정의 필요.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "O(n)",
+        "O(n²)",
+        "O(1)",
+        "O(log n)"
+      ],
+      "correct": 0,
+      "explanation": "최악의 경우 모든 원소를 확인하므로 O(n)입니다. 정렬되어 있다면 이진 탐색으로 O(log n)이 가능합니다."
+    },
+    {
+      "id": "big-o:written:v1",
+      "concept_id": "big-o",
+      "kind": "written",
+      "prompt": "Big-O 표기가 무엇을 나타내는지 설명해 주세요.",
+      "rubric": "입력 증가에 따른 증가율, 상수·낮은 차수 무시, 구체적 비교와 실제 측정의 필요.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "big-o:application:v1",
+      "concept_id": "big-o",
+      "kind": "application",
+      "prompt": "데이터가 100배 늘어날 예정입니다. O(n log n)과 O(n²) 알고리즘 중 무엇을 선택하고 왜 그럴까요?",
+      "rubric": "입력 증가에 따른 증가율, 상수·낮은 차수 무시, 구체적 비교와 실제 측정의 필요.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "hash-table:mcq:v1",
+      "concept_id": "hash-table",
+      "kind": "mcq",
+      "prompt": "키로 값을 자주 찾는 데이터에 해시 테이블이 유리한 이유는?",
+      "rubric": "해시 함수→버킷, 평균 O(1), 충돌 처리, 최악 경우와 순서 비보장.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "평균적으로 상수 시간에 조회할 수 있어서",
+        "충돌이 절대 일어나지 않아서",
+        "메모리를 전혀 쓰지 않아서",
+        "항상 정렬된 순서를 보장해서"
+      ],
+      "correct": 0,
+      "explanation": "좋은 해시 함수와 적절한 크기에서는 평균 O(1)이지만 충돌이 많으면 느려집니다. 정렬 순서는 보장하지 않습니다."
+    },
+    {
+      "id": "hash-table:written:v1",
+      "concept_id": "hash-table",
+      "kind": "written",
+      "prompt": "해시 테이블이 동작하는 방식과 충돌 처리를 설명해 주세요.",
+      "rubric": "해시 함수→버킷, 평균 O(1), 충돌 처리, 최악 경우와 순서 비보장.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "hash-table:application:v1",
+      "concept_id": "hash-table",
+      "kind": "application",
+      "prompt": "단어 빈도를 세는 프로그램을 설계합니다. 해시 테이블을 쓰면 어떤 이점과 주의점이 있을까요?",
+      "rubric": "해시 함수→버킷, 평균 O(1), 충돌 처리, 최악 경우와 순서 비보장.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "git-branch:mcq:v1",
+      "concept_id": "git-branch",
+      "kind": "mcq",
+      "prompt": "새 기능을 다른 사람 작업과 분리해 개발하려면 가장 알맞은 방법은?",
+      "rubric": "브랜치=커밋 포인터, 병합/리베이스 차이, 충돌 해결 절차, 작은 단위 병합·소통.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "커밋 없이 파일만 공유한다",
+        "main에서 바로 작업한다",
+        "기능 브랜치를 만들어 작업한 뒤 병합한다",
+        "저장소를 복사해 파일을 직접 합친다"
+      ],
+      "correct": 2,
+      "explanation": "브랜치로 변경을 분리하면 검토와 되돌리기가 쉽습니다. 공유된 브랜치의 히스토리를 다시 쓰는 것은 피합니다."
+    },
+    {
+      "id": "git-branch:written:v1",
+      "concept_id": "git-branch",
+      "kind": "written",
+      "prompt": "Git 브랜치의 개념과 병합의 목적을 설명해 주세요.",
+      "rubric": "브랜치=커밋 포인터, 병합/리베이스 차이, 충돌 해결 절차, 작은 단위 병합·소통.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "git-branch:application:v1",
+      "concept_id": "git-branch",
+      "kind": "application",
+      "prompt": "여러 명이 같은 파일을 수정해 병합 충돌이 났습니다. 어떻게 해결하고 재발을 줄일까요?",
+      "rubric": "브랜치=커밋 포인터, 병합/리베이스 차이, 충돌 해결 절차, 작은 단위 병합·소통.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "race-condition:mcq:v1",
+      "concept_id": "race-condition",
+      "kind": "mcq",
+      "prompt": "두 요청이 동시에 재고를 읽고 각각 1을 빼서 저장해 재고가 한 번만 줄었습니다. 이 문제의 이름은?",
+      "rubric": "비원자적 읽기-수정-쓰기, 실행 순서 의존, 락/원자 연산/버전 검사/트랜잭션, 재현 어려움.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      },
+      "options": [
+        "캐시 적중",
+        "메모리 누수",
+        "경쟁 상태",
+        "정규화 부족"
+      ],
+      "correct": 2,
+      "explanation": "읽기-수정-쓰기가 원자적이지 않아 갱신이 덮어써졌습니다. 원자적 UPDATE나 락, 낙관적 버전 검사로 해결합니다."
+    },
+    {
+      "id": "race-condition:written:v1",
+      "concept_id": "race-condition",
+      "kind": "written",
+      "prompt": "경쟁 상태가 무엇이고 왜 재현이 어려운지 설명해 주세요.",
+      "rubric": "비원자적 읽기-수정-쓰기, 실행 순서 의존, 락/원자 연산/버전 검사/트랜잭션, 재현 어려움.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "id": "race-condition:application:v1",
+      "concept_id": "race-condition",
+      "kind": "application",
+      "prompt": "재고 차감 API에서 가끔 수량이 틀립니다. 원인을 어떻게 찾고 어떻게 고칠까요?",
+      "rubric": "비원자적 읽기-수정-쓰기, 실행 순서 의존, 락/원자 연산/버전 검사/트랜잭션, 재현 어려움.",
+      "factual_review": {
+        "status": "legacy_unreviewed",
+        "reviewer": null,
+        "reviewed_at": null
+      }
+    }
+  ]
+}

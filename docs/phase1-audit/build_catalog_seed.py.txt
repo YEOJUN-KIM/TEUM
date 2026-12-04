@@ -1,0 +1,40 @@
+"""One-time extraction utility for the legacy curriculum; normal additions edit JSON only."""
+import json
+from pathlib import Path
+if Path('data/catalog.seed.json').exists():
+    raise SystemExit('Extraction already completed; maintain the versioned JSON seed directly.')
+from content import LESSONS, THEORY, DICTIONARY_META
+
+refs = {
+    'Database': ('PostgreSQL documentation', 'https://www.postgresql.org/docs/current/'),
+    'API': ('HTTP Semantics RFC 9110', 'https://www.rfc-editor.org/rfc/rfc9110'),
+    'Web': ('MDN Web documentation', 'https://developer.mozilla.org/en-US/docs/Web'),
+    'Machine Learning': ('scikit-learn user guide', 'https://scikit-learn.org/stable/user_guide.html'),
+    'Security': ('OWASP Cheat Sheet Series', 'https://cheatsheetseries.owasp.org/'),
+    'Network': ('IETF RFC Editor', 'https://www.rfc-editor.org/'),
+    'Algorithms': ('MIT OpenCourseWare algorithms', 'https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/'),
+    'Tools': ('Git documentation', 'https://git-scm.com/docs'),
+    'Concurrency': ('PostgreSQL concurrency control', 'https://www.postgresql.org/docs/current/mvcc.html'),
+}
+prereqs = {'n-plus-one': ['index'], 'rest': ['http'], 'cors': ['http'],
+           'cross-validation': ['overfitting'], 'hash-table': ['big-o'],
+           'race-condition': ['transaction']}
+concepts, questions = [], []
+for pos, lesson in enumerate(LESSONS):
+    cid, cat = lesson['id'], lesson['category']
+    title, url = refs[cat]
+    concepts.append(dict(id=cid, lesson=lesson, theory=THEORY[cid], meta=DICTIONARY_META[cid],
+                         category=cat, difficulty=2 if cid in prereqs else 1, order=pos,
+                         prerequisites=prereqs.get(cid, []), related_terms=DICTIONARY_META[cid]['aliases'],
+                         sources=[dict(title=title, url=url, authority='primary', verification='pending')],
+                         factual_review=dict(status='legacy_unreviewed', reviewer=None, reviewed_at=None)))
+    for kind in ('mcq', 'written', 'application'):
+        q = dict(id=f'{cid}:{kind}:v1', concept_id=cid, kind=kind,
+                 prompt=lesson['question' if kind == 'mcq' else kind], rubric=lesson['rubric'],
+                 factual_review=dict(status='legacy_unreviewed', reviewer=None, reviewed_at=None))
+        if kind == 'mcq':
+            q.update(options=lesson['options'], correct=lesson['correct'], explanation=lesson['explanation'])
+        questions.append(q)
+payload = dict(schema_version=1, release='legacy-20', version=1,
+               categories=[dict(id=c, title=c) for c in refs], concepts=concepts, questions=questions)
+Path('data/catalog.seed.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

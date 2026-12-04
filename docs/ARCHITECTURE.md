@@ -53,3 +53,18 @@ fastapi, uvicorn, fsrs, mcp, httpx (`requirements.txt`, 전체는 `requirements.
 ## 설정
 
 앱이 읽는 설정은 선택적 `STUDY_DB` 하나뿐입니다. `.env`는 읽지 않으므로 `.env.example`을 만들지 않았습니다.
+
+## ST-11 (학습 묶음·튜터·사용량)
+
+- `curriculum.py`: 추가 개념 15개 + 쉬운 설명(`content.py`가 끝에서 병합). `tutor.py`: 로컬 설명·정제·제한된 컨텍스트·서버 보관 스레드/답변. `siwc.py`: `complete()`, `last_call`(지연·보고된 토큰·오류 코드), 요청당 HTTP 1회.
+- 테이블(스키마 3, 가산적): `batches`, `batch_items`(이론 상태 NULL/understood/review_easy/not_understood, 퀴즈 attempt 연결), `tutor_notes`, `usage_log`.
+- API: `POST /api/study`, `/api/batch/theory`, `/api/batch/quiz`, `/api/tutor/{local,ask,save,notes/delete}`, `GET /api/tutor/notes/{id}`, `GET /api/usage`. 기존 `/api/lesson` 등은 자유 연습용으로 유지.
+- 테스트용 `e2e_server.py`는 임시 DB와 모의 OpenAI 전송만 사용.
+
+## Phase 1 dynamic curriculum (schema 4)
+
+The current catalog is persisted in SQLite and seeded idempotently from `data/catalog.seed.json`.
+`content.py` now provides compatibility views of that JSON; `curriculum.py` is retained as historical source.
+See [CONTENT_CATALOG.md](CONTENT_CATALOG.md) for stable IDs, verified additive migration, deterministic
+prerequisite/readiness selection, immutable question revisions and the generation/export extension contracts.
+Actual verification and deferred work are recorded in [PHASE1_VERIFICATION.md](PHASE1_VERIFICATION.md).

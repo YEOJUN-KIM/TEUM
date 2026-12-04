@@ -1,6 +1,6 @@
 # Study_Poc — 개발자 학습 POC
 
-추가 유료 API 없이 로컬 학습 동작을 검증하는 독립 실험 프로그램입니다. 앱은 AI 추론을 호출하지 않습니다(`app_ai_calls: 0`, `paid_api_calls: 0`).
+추가 유료 API 없이 로컬 학습 동작을 검증하는 독립 실험 프로그램입니다. 기본 학습은 로컬에서 동작합니다. 연결한 ChatGPT 플랜 추론은 사용자가 명시적으로 전송할 때만 수행하며 별도 유료 API 폴백은 없습니다.
 
 > 이 문서는 **현재 코드에서 확인된 기능**만 "현재 기능"으로 적습니다. 계획은 [docs/ROADMAP.md](docs/ROADMAP.md)에 분리되어 있으며 구현되지 않았습니다.
 
@@ -31,7 +31,7 @@ MCP 클라이언트 등록: `.\make-mcp-config.ps1`가 이 폴더의 실제 위�
 
 ## 테스트
 
-모든 회귀 테스트(임시 DB만 사용): `.\.venv\Scripts\python.exe -m unittest verify verify_theory verify_dictionary verify_extra verify_backup verify_portability verify_instant`. `verify_portability`는 기본 오프라인이며 `STUDY_PORTABILITY_FULL=1`이면 임시 폴더에 실제 새 설치(네트워크)까지 검증합니다.
+모든 회귀 테스트(임시 DB만 사용): `.\.venv\Scripts\python.exe -X utf8 -m unittest discover -p "verify*.py" -v`. `verify_portability`는 기본 오프라인이며 `STUDY_PORTABILITY_FULL=1`이면 임시 폴더에 실제 새 설치(네트워크)까지 검증합니다.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest verify -v
@@ -45,20 +45,20 @@ MCP 클라이언트 등록: `.\make-mcp-config.ps1`가 이 폴더의 실제 위�
 
 ## 현재 기능 (코드로 확인됨)
 
-- 이론 우선 오늘 학습: 개념마다 한국어 설명(핵심·필요 이유·사용법·예시·주의점)을 먼저 보여 주고, "퀴즈 시작"을 눌러야 문제 1개가 나옵니다. 채점 피드백 뒤 "다음 개념으로"로 이어집니다(이론 문구는 `content.py`의 고정 텍스트이며 AI 호출 없음).
-- 오늘 학습: 개념 5개, 객관식(즉시 채점)·주관식·응용 문제, 설명 확인 후 다음 문제.
+- 오늘 학습은 이론 전용입니다. 면접 설명이 있으면 간단한 정의·관련 설명·말하기 예시를 표시하고, 없으면 기존 설명을 사용합니다. 확인 진행을 저장하며 평가하지 않습니다. 문제 풀기에서 열린 문제 → 준비된 새 문제·복습 → 평가 대기 순으로 이어집니다.
+- 하루 새 개념 기본 5개(설정 0~30), 객관식(즉시 채점)·주관식·응용 문제, 오늘 및 이전 묶음의 미완료 문제 보존.
 - 주관식 평가 대기열: 답 제출 → 평가 요청문 복사 → 평가 JSON 가져오기(수동). 자동 Instant 연결이 **아님**.
-- 지식 노트/학습 기록/GPT 평가 연결 화면(`static/`).
-- FSRS 복습 일정(py-fsrs 6.3.4, 기본 가중치, fuzzing 끄기), 일일 신규 5개 제한(KST 날짜 기준, 설정값 `daily_new_limit`).
+- 지식 노트/학습 기록/설정(학습량·ChatGPT 연결·평가 대기) 화면(`static/`).
+- FSRS 복습 일정(py-fsrs 6.3.4, 기본 가중치, 기억률 0.9, fuzzing 끄기), 일일 신규 기본 5개(KST 날짜 기준). 설정 탭에서 새 개념 0~30개와 복습 무제한/1~1000개를 저장합니다. FSRS 학습·재학습 단계를 예정 시각 이후 이어갑니다. [일정 안내](docs/SCHEDULING.md).
 - 추가 학습(ST-07): 기본 5개와 별개로 1/5/10개 복습·응용 학습·(가능할 때) 새 개념. 통계 분리, 같은 날 같은 문제 반복 없음, FSRS 동일 적용.
-- 백업(ST-08): UI 06 백업. 전체 백업 ZIP/JSON 내보내기, 가져오기 미리보기 → 병합 또는 복원, 자동 사전 백업, 트랜잭션 롤백, CSV·Markdown 읽기용 내보내기.
+- 백업(ST-08): UI 05 백업은 전체 백업 ZIP 내보내기/가져오기만 제공(JSON·CSV·Markdown·범위 지정은 API/관리 도구로 유지), 가져오기 미리보기 → 병합 또는 복원, 자동 사전 백업, 트랜잭션 롤백, CSV·Markdown 읽기용 내보내기.
 - MCP 도구 6개: `study_pending`, `study_history`, `study_catalog`, `study_stats`, `study_save_evaluation`, `study_connection_check` 및 리소스 `study://evaluation-guide`.
 - 평가 출처는 `manual_import_unverified` 또는 `mcp_client_unverified`로 기록. MCP 사용이 GPT Instant 평가의 증거는 아닙니다.
 
 ## 알려진 한계
 
 - GPT Instant 자동 채점은 **BLOCKED / 미검증**입니다(RESULTS.md). 독립 웹앱에는 ChatGPT 호스트 브리지가 없습니다.
-- 개념은 5개뿐이며 `content.py`에 고정되어 있습니다.
+- 카탈로그는 109개이며 활성 여부는 해당 설치의 검토 상태를 따릅니다. 현재 배포는 109개가 활성입니다. 새 seed의 미검토 항목은 승인 전까지 선택하지 않습니다.
 - 인증·TLS·동기화 없음. 외부 네트워크 사용 시나리오는 미지원.
 
 ## 문서
@@ -78,15 +78,15 @@ MCP 클라이언트 등록: `.\make-mcp-config.ps1`가 이 폴더의 실제 위�
 
 ## 알려진 한계 (ST-07/08 추가분)
 
-- 새 개념 추가 학습은 개념이 5개뿐이라 사실상 쓸 수 없습니다(기본 한도를 채우면 남은 새 개념이 없음).
+- 추가 연습은 복습·응용 중심입니다. 미학습 개념은 하루 이론 묶음에서 배웁니다.
 - 병합은 기록을 합칠 뿐 서로 갈라진 두 기기의 FSRS 이력을 재계산하지 않습니다. 카드 상태는 복습 횟수가 많은 쪽을 통째로 택하며, 이때 내 기기에만 있던 대기 중 평가는 "카드가 이미 변경되었습니다"로 거부될 수 있습니다.
 - 백업은 암호화되지 않으며 서명되지 않습니다(SHA-256은 손상 감지용이지 위변조 방지가 아닙니다). 개인 기록이므로 외부에 올리지 마세요.
-- 가져오기 파일 한도 20MB, 표당 10만 행. 이 앱에 없는 개념 ID가 든 백업은 거부합니다. 사용자 정의 설정은 `daily_new_limit` 하나뿐이며 편집 UI는 없습니다.
+- 가져오기 파일 한도 20MB, 표당 10만 행. 이 앱에 없는 개념 ID가 든 백업은 거부합니다. 개인 및 전체 백업에 두 학습량 설정도 포함됩니다.
 - 복원·병합 중 다른 창에서 학습하면 쓰기 잠금 때문에 최대 10초 대기할 수 있습니다. 미리보기는 15분 뒤 만료되고 서버 메모리에만 보관됩니다.
 
 ## 사전 (ST-06)
 
-메뉴 05 사전: 최근 10개 기본, 분야 탭, 20개 페이지, 한글·영문·약어 검색, 상세는 지연 로드. 테스트: `python -m unittest verify verify_theory verify_dictionary` (임시 DB 사용, 실제 DB 불변 검증 포함).
+메뉴 03 사전: 최근 10개 기본, 분야 탭, 20개 페이지, 한글·영문·약어 검색, 상세는 지연 로드. 테스트: `python -m unittest verify verify_theory verify_dictionary` (임시 DB 사용, 실제 DB 불변 검증 포함).
 
 ## GPT Instant 연결 조사 (ST-10)
 

@@ -1,0 +1,352 @@
+{
+  "basis_sha256": "e08086822cc1e47f89844d26905ed25adffe4e39a6b68862e8f825cf4fd6b734",
+  "corrections": [
+    {
+      "concept_id": "api-pagination",
+      "kind": null,
+      "path": "theory.usage",
+      "old": "offset 방식은 ?limit=20&offset=40으로 단순하지만 뒤쪽 페이지가 느립니다. cursor(keyset) 방식은 마지막 항목의 정렬 키 뒤부터 읽어 일관되고 빠릅니다. 항상 안정적인 정렬 기준이 필요합니다.",
+      "new": "offset 방식은 구현과 임의 페이지 이동이 단순하지만 큰 offset은 많은 행을 건너뛸 수 있습니다. keyset 방식은 마지막 정렬 키 이후를 조회하며, 성능 이점은 정렬 조건에 맞는 인덱스와 실행 계획에 달려 있습니다. 고유한 보조 키를 포함해 순서를 정합니다.",
+      "reason": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows."
+    },
+    {
+      "concept_id": "api-pagination",
+      "kind": null,
+      "path": "theory.caution",
+      "old": "offset 방식은 페이지를 읽는 사이 데이터가 추가·삭제되면 항목이 중복되거나 빠질 수 있습니다. 정렬 기준이 고유하지 않으면 cursor도 어긋나며, limit 상한을 서버가 강제해야 합니다.",
+      "new": "동시 삽입·삭제로 offset 페이지가 밀릴 수 있습니다. keyset도 정렬 키가 변경되면 누락·중복이 생길 수 있어 완전한 스냅샷 일관성을 보장하지 않습니다. 일관된 스냅샷이 필요하면 별도 설계를 하고 limit 상한을 둡니다.",
+      "reason": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows."
+    },
+    {
+      "concept_id": "api-pagination",
+      "kind": "mcq",
+      "path": "explanation",
+      "old": "새 항목이 앞에 추가되면 offset 기준 위치가 밀려 같은 항목이 다시 나오거나 일부가 빠질 수 있습니다. cursor 방식은 마지막 항목 기준이라 이 문제가 줄어듭니다.",
+      "new": "offset은 앞쪽 삽입·삭제로 페이지 경계가 밀릴 수 있습니다. 안정적인 고유 정렬 키를 쓰는 keyset은 이 문제를 줄이지만, 정렬 키 변경이나 스냅샷 일관성까지 자동 해결하지는 않습니다.",
+      "reason": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows."
+    },
+    {
+      "concept_id": "api-pagination",
+      "kind": "written",
+      "path": "rubric",
+      "old": "offset은 구현이 단순하고 임의 페이지 이동이 가능하지만 뒤쪽 페이지가 느리고 변경에 취약하다는 점, cursor는 일관되고 빠르지만 임의 이동이 어렵다는 점을 비교해야 합니다.",
+      "new": "offset은 구현과 임의 페이지 이동이 단순하지만 큰 offset과 동시 변경에 불리할 수 있습니다. keyset은 고유한 안정적 정렬과 맞는 인덱스가 필요하고 임의 페이지 이동이 어렵습니다. 정렬 키 변경 때 누락·중복 가능성과 스냅샷 보장이 별개임을 설명합니다.",
+      "reason": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows."
+    },
+    {
+      "concept_id": "api-pagination",
+      "kind": "application",
+      "path": "rubric",
+      "old": "고유성을 보장하는 정렬 키(예: created_at과 id 조합)를 쓰고 마지막 항목 값을 cursor로 인코딩해 그보다 이전 항목을 읽는 설계가 필요합니다. 서버가 limit 상한을 강제하고 다음 cursor 유무를 응답에 포함해야 합니다.",
+      "new": "created_at과 고유 id의 복합 정렬, 동일 정렬 방향의 keyset 조건, 인덱스와 실행 계획 확인, limit 상한과 다음 cursor를 설명합니다. 정렬 키 변경 시 누락·중복 가능성과 별도 스냅샷 설계가 필요한 조건도 구분합니다.",
+      "reason": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": null,
+      "path": "theory.purpose",
+      "old": "결제 완료, 배포 종료 같은 외부 이벤트를 지연 없이 받아 후속 작업을 실행하고 불필요한 폴링 비용을 줄이기 위해 사용합니다.",
+      "new": "이벤트 발생 후 공급자가 HTTP 알림을 보내도록 해 반복 조회 비용을 줄입니다. 전달 지연이나 실패가 가능하며 즉시 수신을 보장하지 않습니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": null,
+      "path": "theory.usage",
+      "old": "수신자는 공개 엔드포인트를 등록하고 서명 헤더로 발신자를 검증하며, 빠르게 2xx를 응답한 뒤 실제 처리는 비동기로 합니다. 같은 이벤트가 재전송될 수 있으므로 이벤트 ID로 중복을 제거합니다.",
+      "new": "공급자 문서에 맞는 서명 검증 등 인증 방식을 적용합니다. 이벤트를 내구성 있게 수락한 뒤 제한 시간 내 2xx로 응답하고 무거운 처리는 비동기로 수행합니다. 이벤트 ID로 중복 처리를 방지합니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": null,
+      "path": "theory.example",
+      "old": "결제 서비스가 결제 완료 시 POST /hooks/payment로 이벤트를 보내면 우리 서버는 서명을 확인하고 주문 상태를 갱신합니다.",
+      "new": "결제 공급자가 완료 이벤트를 POST하면 공급자가 정한 인증 절차를 검증하고 이벤트를 저장한 뒤 주문 상태 갱신을 처리합니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": null,
+      "path": "theory.caution",
+      "old": "서명 검증 없이 받으면 누구나 위조 이벤트를 보낼 수 있습니다. 수신 실패 시 재전송되어 중복과 순서 뒤바뀜이 생기므로 멱등 처리가 필요하며, 처리를 오래 하면 타임아웃으로 재전송됩니다.",
+      "new": "공급자별 인증·재전송·제한 시간을 확인합니다. 실패가 자동 재전송되지 않는 공급자도 있으며 중복이나 순서 역전도 대비해야 합니다. 이벤트 저장 전에 성공 응답하면 장애 시 처리를 잃을 수 있습니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": "mcq",
+      "path": "prompt",
+      "old": "웹훅 수신 서버가 반드시 해야 하는 보안 조치는?",
+      "new": "HMAC 서명을 제공하는 공급자의 웹훅을 받을 때 발신자 인증에 적절한 조치는?",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": "mcq",
+      "path": "rubric",
+      "old": "공개 엔드포인트라는 특성상 위조 요청이 가능하다는 점과 서명 검증의 역할을 이해해야 합니다. 무조건 신뢰나 주소 은닉에 의존하는 것은 오개념입니다.",
+      "new": "문제에서 명시한 HMAC 제공 조건에서 공유 비밀과 원문 본문으로 서명을 검증하는 선택지가 정답입니다. 모든 공급자에 같은 인증 방식이 있다는 일반화는 하지 않습니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": "mcq",
+      "path": "explanation",
+      "old": "공개된 수신 URL은 누구든 호출할 수 있으므로 서명(HMAC 등) 검증으로 발신자를 확인해야 합니다. 주소를 숨기는 것은 보안이 아니며, 응답은 빠르게 해야 합니다.",
+      "new": "이 공급자는 HMAC 서명을 제공하므로 문서에 따라 원문 본문과 비밀키로 서명을 검증합니다. 주소 은닉이나 무조건 신뢰는 인증이 아니며, 다른 공급자는 별도 인증 방식을 사용할 수 있습니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": "written",
+      "path": "rubric",
+      "old": "이벤트 발생 시 즉시 알림을 받고 불필요한 조회를 줄인다는 장점을 말해야 합니다. 같은 이벤트가 여러 번·순서 없이 올 수 있어 이벤트 ID 기반 멱등 처리가 필요하다는 점을 설명해야 합니다.",
+      "new": "반복 조회를 줄이는 이벤트 알림의 장점과 전달 지연·실패 가능성을 설명합니다. 공급자의 재전송 정책을 확인하고 동일 이벤트 재수신 시 이벤트 ID로 중복 처리를 방지해야 합니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "webhook",
+      "kind": "application",
+      "path": "rubric",
+      "old": "수신 즉시 서명 검증과 이벤트 저장 후 2xx를 반환하고 실제 처리는 큐나 백그라운드 작업으로 넘기는 구조를 제시해야 합니다. 이벤트 ID 유일 제약으로 중복 처리를 막는 멱등성도 포함해야 합니다.",
+      "new": "공급자가 정한 인증 방식으로 검증하고 이벤트를 내구성 있게 저장하거나 큐에 수락한 후 제한 시간 내 2xx를 응답합니다. 무거운 처리는 비동기로 하며 이벤트 ID 기반 멱등성과 실패 재처리를 설계합니다. 3초 자체가 모든 공급자의 제한 시간이라는 가정은 하지 않습니다.",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries."
+    },
+    {
+      "concept_id": "retry-backoff",
+      "kind": null,
+      "path": "theory.usage",
+      "old": "5xx, 타임아웃, 429처럼 일시적일 수 있는 오류만 재시도하고 400, 401 같은 영구 오류는 재시도하지 않습니다. 최대 횟수와 총 시간 상한, Retry-After 존중, 멱등한 요청만 재시도가 원칙입니다.",
+      "new": "5xx·타임아웃·429도 API 정책과 멱등성에 따라 재시도 여부를 판단합니다. 잘못된 요청이나 변경 없는 잘못된 인증은 맹목적으로 반복하지 않습니다. 401은 지원되는 자격 갱신 후 다시 시도할 수 있습니다. 횟수·총 시간·백오프 상한을 두고 Retry-After를 존중합니다.",
+      "reason": "Unchanged invalid credentials should not be retried blindly; a supported credential refresh can make a later request valid, and transient status alone never proves retry safety."
+    },
+    {
+      "concept_id": "retry-backoff",
+      "kind": "mcq",
+      "path": "explanation",
+      "old": "503처럼 일시적일 수 있는 서버 측 오류는 대기 후 재시도가 의미 있습니다. 400, 401, 404는 같은 요청을 반복해도 결과가 바뀌지 않는 영구적 오류입니다.",
+      "new": "503은 일시적일 수 있어 API 정책, 멱등성, Retry-After와 재시도 한도를 확인한 뒤 후보가 됩니다. 변경 없는 잘못된 요청·인증은 반복해도 해결되지 않지만, 지원되는 인증 갱신 후의 401 재시도는 별도 판단합니다.",
+      "reason": "Unchanged invalid credentials should not be retried blindly; a supported credential refresh can make a later request valid, and transient status alone never proves retry safety."
+    },
+    {
+      "concept_id": "linked-list",
+      "kind": null,
+      "path": "theory.purpose",
+      "old": "중간 삽입·삭제가 잦고 크기가 자주 변하는 시퀀스에서 배열 이동 비용을 피하기 위해 사용합니다.",
+      "new": "삽입할 위치의 이전 노드 등 필요한 참조를 이미 알고 있을 때 원소 이동 없이 연결을 바꿉니다. 해당 위치를 찾는 데 O(n)이 들 수 있어 중간 삽입 전체가 항상 O(1)은 아닙니다.",
+      "reason": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent."
+    },
+    {
+      "concept_id": "linked-list",
+      "kind": null,
+      "path": "theory.caution",
+      "old": "참조를 바꾸는 순서를 틀리면 뒷부분 노드를 잃습니다. 임의 접근과 캐시 효율은 배열이 훨씬 좋아 실제로는 배열이 더 빠른 경우가 많으며, 순환 구조 검사가 필요할 때도 있습니다.",
+      "new": "단일 연결 리스트의 삭제·삽입에는 보통 이전 노드 참조가 필요하며 이를 찾는 비용은 별도입니다. 연결 변경 순서와 메모리·캐시 특성에 주의하고 실제 성능은 작업 부하로 확인합니다.",
+      "reason": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent."
+    },
+    {
+      "concept_id": "linked-list",
+      "kind": null,
+      "path": "theory.easy",
+      "old": "연결 리스트는 보물찾기 쪽지처럼 각 쪽지에 다음 쪽지의 위치가 적혀 있는 거예요. 중간 쪽지를 끼우기는 쉽지만 열 번째 쪽지로 바로 갈 수는 없어요.",
+      "new": "연결 리스트는 다음 쪽지 위치가 적힌 보물찾기 쪽지와 같아요. 끼울 곳의 이전 쪽지를 이미 알면 연결만 고치지만, 그 쪽지를 찾으려면 앞에서 따라가야 할 수 있어요.",
+      "reason": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent."
+    },
+    {
+      "concept_id": "linked-list",
+      "kind": "mcq",
+      "path": "explanation",
+      "old": "연결 리스트는 임의 접근이 O(n)이지만 위치를 알고 있으면 참조만 바꿔 삽입합니다. 배열은 임의 접근이 O(1)이고 중간 삽입 때 이동이 필요합니다.",
+      "new": "인덱스로 위치를 찾는 데 O(n)이 들 수 있습니다. 단일 연결 리스트에서 삽입할 이전 노드 참조를 이미 알면 연결 변경은 O(1)입니다. 배열은 임의 접근이 O(1)이지만 중간 삽입 때 원소 이동이 필요할 수 있습니다.",
+      "reason": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent."
+    },
+    {
+      "concept_id": "atomic-operation",
+      "kind": null,
+      "path": "theory.purpose",
+      "old": "락 없이도 카운터와 플래그 같은 단순 공유 값을 안전하게 갱신하고 락 비용과 대기를 줄이기 위해 사용합니다.",
+      "new": "공유 카운터나 플래그의 한 연산을 다른 스레드에 대해 불가분으로 갱신합니다. 원자성은 항상 락 없이 실행되거나 락보다 빠르다는 뜻이 아니며 구현과 경합에 따라 달라집니다.",
+      "reason": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees."
+    },
+    {
+      "concept_id": "atomic-operation",
+      "kind": null,
+      "path": "theory.usage",
+      "old": "언어와 하드웨어가 제공하는 atomic 타입, fetch-and-add, compare-and-swap(CAS)을 사용합니다. 여러 변수를 함께 바꿔야 하면 단일 원자 연산으로 불충분해 락이 필요합니다.",
+      "new": "문서가 보장하는 atomic 타입과 fetch-and-add 또는 CAS를 사용합니다. 단일 연산의 원자성과 메모리 순서를 구분하고 여러 변수의 불변식은 락 등 추가 동기화로 보호합니다. lock-free 여부는 구현이 제공하는 조회로 확인합니다.",
+      "reason": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees."
+    },
+    {
+      "concept_id": "atomic-operation",
+      "kind": "mcq",
+      "path": "prompt",
+      "old": "두 스레드가 락 없이 공유 변수 x에 x = x + 1 을 각각 1000번 수행할 때 일반적으로 발생할 수 있는 일은?",
+      "new": "초기값이 0인 공유 카운터에 비원자적 읽기·더하기·쓰기를 두 스레드가 각 1000번 수행하며 실행 환경이 갱신 손실을 허용할 때 가능한 결과는?",
+      "reason": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees."
+    },
+    {
+      "concept_id": "atomic-operation",
+      "kind": "application",
+      "path": "rubric",
+      "old": "둘 다 갱신 손실을 막고 원자 연산이 락보다 가볍다는 비교가 필요합니다. 카운터와 다른 변수를 함께 일관되게 바꿔야 하는 경우처럼 여러 값의 불변식을 지켜야 할 때는 원자 연산 하나로 부족하고 락이 필요하다는 점을 제시해야 합니다.",
+      "new": "두 방식 모두 적절히 사용하면 갱신 손실을 막습니다. 원자 연산의 성능과 lock-free 여부는 구현·타입·경합에 달려 있으므로 항상 더 가볍다고 요구하지 않습니다. 여러 값의 불변식은 개별 원자 연산만으로 보장되지 않아 락 등 추가 동기화가 필요함을 설명합니다.",
+      "reason": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees."
+    },
+    {
+      "concept_id": "optimistic-locking",
+      "kind": null,
+      "path": "theory.summary",
+      "old": "행에 버전 번호를 두고 UPDATE ... WHERE id=? AND version=? 로 갱신해 영향받은 행이 0이면 다른 사람이 먼저 바꾼 것으로 보고 재시도하거나 오류를 알립니다.",
+      "new": "UPDATE ... WHERE id=? AND version=?로 갱신하고 버전을 증가시킵니다. 영향받은 행이 0이면 조건과 맞는 행이 없다는 뜻이며 버전 변경뿐 아니라 행 삭제·부재도 가능합니다. 최신 상태를 확인해 충돌과 부재를 구분합니다.",
+      "reason": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row."
+    },
+    {
+      "concept_id": "optimistic-locking",
+      "kind": "mcq",
+      "path": "options.1",
+      "old": "읽은 이후 다른 트랜잭션이 먼저 버전을 바꿨다",
+      "new": "버전 불일치 또는 행 삭제·부재 등으로 조건과 맞는 행이 없다",
+      "reason": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row."
+    },
+    {
+      "concept_id": "optimistic-locking",
+      "kind": "mcq",
+      "path": "explanation",
+      "old": "WHERE에 버전 조건을 넣었으므로 0행이라면 버전이 달라졌다는 뜻, 즉 충돌입니다.",
+      "new": "id와 version 조건을 모두 만족한 행이 없었다는 뜻입니다. 다른 수정으로 버전이 바뀌었을 수도 있고 행이 삭제되었거나 처음부터 없었을 수도 있습니다. 최신 상태를 조회해 구분하고 무조건 재생성하지 않습니다.",
+      "reason": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row."
+    },
+    {
+      "concept_id": "optimistic-locking",
+      "kind": "mcq",
+      "path": "rubric",
+      "old": "버전 조건이 충돌 감지 수단이라는 점과 영향 행 수로 판별한다는 방식을 이해해야 합니다.",
+      "new": "영향 행 수 0은 id와 version을 만족하는 행이 없음을 뜻합니다. 버전 변경과 행 삭제·부재 모두 가능하며, 최신 상태를 확인해 적절히 충돌 또는 없음으로 처리함을 이해해야 합니다.",
+      "reason": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row."
+    },
+    {
+      "concept_id": "optimistic-locking",
+      "kind": "application",
+      "path": "rubric",
+      "old": "글에 version 열을 두고 저장 시 WHERE id AND version으로 갱신하며 version을 증가시키는 설계를 설명해야 합니다. 충돌 시 사용자에게 최신 내용과 비교를 보여 주고 병합하거나 다시 저장하게 하는 처리를 포함해야 합니다.",
+      "new": "version 열과 WHERE id AND version 조건을 함께 사용하고 성공 시 버전을 증가시킵니다. 0행이면 최신 상태를 다시 읽어 버전 충돌인지 삭제·부재인지 구분하고, 사용자에게 비교·병합 또는 없음 처리를 제공합니다. 무조건 재시도하거나 삭제된 행을 재생성하지 않습니다.",
+      "reason": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row."
+    }
+  ],
+  "rows": [
+    {
+      "concept_id": "api-pagination",
+      "decision": "factual_review_eligible",
+      "reason": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows.",
+      "candidate_payload_sha256": "db9ed4512803843d9d457f791fef786d9ef8fc30485ac3fa19abf9b1ed7cb416",
+      "concept_evidence": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows.",
+      "question_reviews": {
+        "api-pagination:mcq:v1": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows. Exact mcq review: offset이 위치 기반이라 데이터 변경에 취약하다는 점을 이해해야 합니다. cursor는 마지막 본 항목의 키를 기준으로 한다는 차이를 설명할 수 있어야 합니다.",
+        "api-pagination:written:v1": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows. Exact written review: offset은 구현과 임의 페이지 이동이 단순하지만 큰 offset과 동시 변경에 불리할 수 있습니다. keyset은 고유한 안정적 정렬과 맞는 인덱스가 필요하고 임의 페이지 이동이 어렵습니다. 정렬 키 변경 때 누락·중복 가능성과 스냅샷 보장이 별개임을 설명합니다.",
+        "api-pagination:application:v1": "Keyset performance depends on a matching index and query plan; stable unique ordering is required and mutable sort keys can still cause skipped or repeated rows. Exact application review: created_at과 고유 id의 복합 정렬, 동일 정렬 방향의 keyset 조건, 인덱스와 실행 계획 확인, limit 상한과 다음 cursor를 설명합니다. 정렬 키 변경 시 누락·중복 가능성과 별도 스냅샷 설계가 필요한 조건도 구분합니다."
+      },
+      "internal_references": [
+        "https://www.postgresql.org/docs/17/queries-limit.html"
+      ],
+      "source_access_asserted": false
+    },
+    {
+      "concept_id": "webhook",
+      "decision": "factual_review_eligible",
+      "reason": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries.",
+      "candidate_payload_sha256": "24879195091789bd8e3a53cb39f5fe6046675483a4f86f537f725a59b06d25a4",
+      "concept_evidence": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries.",
+      "question_reviews": {
+        "webhook:mcq:v1": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries. Exact mcq review: 문제에서 명시한 HMAC 제공 조건에서 공유 비밀과 원문 본문으로 서명을 검증하는 선택지가 정답입니다. 모든 공급자에 같은 인증 방식이 있다는 일반화는 하지 않습니다.",
+        "webhook:written:v1": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries. Exact written review: 반복 조회를 줄이는 이벤트 알림의 장점과 전달 지연·실패 가능성을 설명합니다. 공급자의 재전송 정책을 확인하고 동일 이벤트 재수신 시 이벤트 ID로 중복 처리를 방지해야 합니다.",
+        "webhook:application:v1": "Delivery latency and retry behavior are provider-specific; authenticate by the documented mechanism, acknowledge only after durable acceptance, and deduplicate repeated deliveries. Exact application review: 공급자가 정한 인증 방식으로 검증하고 이벤트를 내구성 있게 저장하거나 큐에 수락한 후 제한 시간 내 2xx를 응답합니다. 무거운 처리는 비동기로 하며 이벤트 ID 기반 멱등성과 실패 재처리를 설계합니다. 3초 자체가 모든 공급자의 제한 시간이라는 가정은 하지 않습니다."
+      },
+      "internal_references": [
+        "https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks"
+      ],
+      "source_access_asserted": false
+    },
+    {
+      "concept_id": "retry-backoff",
+      "decision": "factual_review_eligible",
+      "reason": "Unchanged invalid credentials should not be retried blindly; a supported credential refresh can make a later request valid, and transient status alone never proves retry safety.",
+      "candidate_payload_sha256": "6df1d4ef8dfadd60bafa9af775f64541a5daa33c3d113f0d68efe89d3385f970",
+      "concept_evidence": "Unchanged invalid credentials should not be retried blindly; a supported credential refresh can make a later request valid, and transient status alone never proves retry safety.",
+      "question_reviews": {
+        "retry-backoff:mcq:v1": "Unchanged invalid credentials should not be retried blindly; a supported credential refresh can make a later request valid, and transient status alone never proves retry safety. Exact mcq review: 일시적 오류와 영구 오류를 구분하는 기준이 핵심입니다. 재시도해도 소용없는 클라이언트 오류를 반복하면 낭비라는 점을 이해해야 합니다.",
+        "retry-backoff:written:v1": "Unchanged invalid credentials should not be retried blindly; a supported credential refresh can make a later request valid, and transient status alone never proves retry safety. Exact written review: 지수 백오프는 재시도 간격을 늘려 서버에 회복 시간을 주고, 지터는 다수 클라이언트의 재시도 시점이 동기화되어 동시에 몰리는 것을 흩뜨린다는 설명이 필요합니다. 최대 횟수 제한도 언급하면 좋습니다.",
+        "retry-backoff:application:v1": "Unchanged invalid credentials should not be retried blindly; a supported credential refresh can make a later request valid, and transient status alone never proves retry safety. Exact application review: 결과를 모르는 상태에서 중복 결제를 막기 위해 멱등성 키로 재요청해야 한다는 점이 핵심입니다. 최대 횟수, 백오프와 지터, 총 시간 제한, 최종 실패 시 상태 조회·보상 절차를 제시해야 합니다."
+      },
+      "internal_references": [
+        "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+        "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2"
+      ],
+      "source_access_asserted": false
+    },
+    {
+      "concept_id": "linked-list",
+      "decision": "factual_review_eligible",
+      "reason": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent.",
+      "candidate_payload_sha256": "388c74cdbaaad7b9b17a56257bc7523b874c679a582ffaf91a7750e60471a269",
+      "concept_evidence": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent.",
+      "question_reviews": {
+        "linked-list:mcq:v1": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent. Exact mcq review: 두 구조의 연산 비용 트레이드오프를 이해해야 합니다. 항상 한쪽이 빠르다는 단정은 오개념입니다.",
+        "linked-list:written:v1": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent. Exact written review: 새 노드의 next를 먼저 기존 다음 노드로 설정하지 않고 이전 노드의 next를 바꾸면 뒷부분으로 가는 유일한 참조를 잃어버린다는 이유를 설명해야 합니다. 올바른 순서의 예를 들어야 합니다.",
+        "linked-list:application:v1": "Constant-time link updates require the relevant node or predecessor already known; locating it can take linear time, and cache behavior is workload-dependent. Exact application review: prev, curr, next 세 참조를 유지하며 각 노드의 next를 prev로 돌리는 반복 절차를 설명해야 합니다. 한 번 순회하므로 시간 O(n), 추가 공간 O(1)이며 마지막에 prev가 새 head가 된다는 점을 포함해야 합니다."
+      },
+      "internal_references": [
+        "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html"
+      ],
+      "source_access_asserted": false
+    },
+    {
+      "concept_id": "atomic-operation",
+      "decision": "factual_review_eligible",
+      "reason": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees.",
+      "candidate_payload_sha256": "787e6e74dcaae0d0bbc49533a967e5b0248887a36fb127109682a1af27ce84ed",
+      "concept_evidence": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees.",
+      "question_reviews": {
+        "atomic-operation:mcq:v1": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees. Exact mcq review: 증가 연산이 여러 단계로 분해되어 인터리빙되면 갱신 손실이 생긴다는 점을 이해해야 합니다.",
+        "atomic-operation:written:v1": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees. Exact written review: read-modify-write 사이에 다른 스레드가 끼어들면 갱신 손실이 생기므로 불가분 연산이 필요하다는 이유를 설명해야 합니다. CAS가 기대값과 같을 때만 갱신하고 실패하면 재시도한다는 동작을 말해야 합니다.",
+        "atomic-operation:application:v1": "Atomicity is indivisibility, not a universal lock-free or performance guarantee; read-modify-write and multi-variable invariants need explicit language and implementation guarantees. Exact application review: 두 방식 모두 적절히 사용하면 갱신 손실을 막습니다. 원자 연산의 성능과 lock-free 여부는 구현·타입·경합에 달려 있으므로 항상 더 가볍다고 요구하지 않습니다. 여러 값의 불변식은 개별 원자 연산만으로 보장되지 않아 락 등 추가 동기화가 필요함을 설명합니다."
+      },
+      "internal_references": [
+        "https://eel.is/c++draft/atomics.lockfree"
+      ],
+      "source_access_asserted": false
+    },
+    {
+      "concept_id": "optimistic-locking",
+      "decision": "factual_review_eligible",
+      "reason": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row.",
+      "candidate_payload_sha256": "9efc905fb6beec39ec89696950f78ae14bbf327bd9722efd978eb1fe9dbc0e42",
+      "concept_evidence": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row.",
+      "question_reviews": {
+        "optimistic-locking:mcq:v1": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row. Exact mcq review: 영향 행 수 0은 id와 version을 만족하는 행이 없음을 뜻합니다. 버전 변경과 행 삭제·부재 모두 가능하며, 최신 상태를 확인해 적절히 충돌 또는 없음으로 처리함을 이해해야 합니다.",
+        "optimistic-locking:written:v1": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row. Exact written review: 충돌이 드물고 읽기 후 긴 작업이 있는 경우에 적합하다는 점을 설명해야 합니다. 같은 행을 자주 동시에 수정하면 재시도가 많아 비효율적이므로 비관적 락이 나을 수 있다는 점을 말해야 합니다.",
+        "optimistic-locking:application:v1": "Zero rows matching both ID and version means no match: stale version or deletion/absence are distinct possible causes; reload and handle absence instead of blindly recreating the row. Exact application review: version 열과 WHERE id AND version 조건을 함께 사용하고 성공 시 버전을 증가시킵니다. 0행이면 최신 상태를 다시 읽어 버전 충돌인지 삭제·부재인지 구분하고, 사용자에게 비교·병합 또는 없음 처리를 제공합니다. 무조건 재시도하거나 삭제된 행을 재생성하지 않습니다."
+      },
+      "internal_references": [
+        "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBMapper.OptimisticLocking.html"
+      ],
+      "source_access_asserted": false
+    },
+    {
+      "concept_id": "thread-safety",
+      "decision": "factual_review_eligible",
+      "reason": "Rechecked independently: individual atomic calls do not make a multi-step invariant atomic; this concept can activate only after its corrected atomic-operation prerequisite is approved.",
+      "candidate_payload_sha256": "c873e79367f6dd2f31f5801a1c0231d00571fb4346074589694a2064492a0566",
+      "concept_evidence": "Rechecked independently: individual atomic calls do not make a multi-step invariant atomic; this concept can activate only after its corrected atomic-operation prerequisite is approved.",
+      "question_reviews": {
+        "thread-safety:mcq:v1": "Rechecked independently: individual atomic calls do not make a multi-step invariant atomic; this concept can activate only after its corrected atomic-operation prerequisite is approved. Exact mcq review: 공유 가변 상태가 문제의 근원이라는 점과 불변·비공유 설계의 이점을 이해해야 합니다. sleep으로 타이밍을 맞추는 것은 해결이 아님을 구분해야 합니다.",
+        "thread-safety:written:v1": "Rechecked independently: individual atomic calls do not make a multi-step invariant atomic; this concept can activate only after its corrected atomic-operation prerequisite is approved. Exact written review: 각 연산이 개별적으로 안전해도 두 연산 사이에 다른 스레드가 끼어들 수 있어 복합 연산은 하나의 원자적 단위가 아니라는 점을 설명해야 합니다. 락으로 묶거나 원자적 putIfAbsent 같은 단일 연산을 사용해야 한다는 해결책을 말해야 합니다.",
+        "thread-safety:application:v1": "Rechecked independently: individual atomic calls do not make a multi-step invariant atomic; this concept can activate only after its corrected atomic-operation prerequisite is approved. Exact application review: 여러 요청 스레드가 같은 딕셔너리를 동시에 수정하는 경쟁과 복합 연산의 비원자성을 지적해야 합니다. 락 보호, 요청 단위 지역 데이터 사용, 외부 저장소(캐시/DB) 이전, 서버 여러 대 시 프로세스 간 공유 불가 같은 개선을 제시해야 합니다."
+      },
+      "internal_references": [
+        "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html"
+      ],
+      "source_access_asserted": false
+    }
+  ]
+}

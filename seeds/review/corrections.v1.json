@@ -1,0 +1,543 @@
+{
+ "basis": "seeds/catalog.v3.json",
+ "basis_sha256": "e195811234540860a8f5b0f29f02b573547d9b74b30a085f872d83704ece45c8",
+ "reviewed": "2026-12-03",
+ "warning": "Patches are reviewer proposals. The runtime activation path cannot rewrite lesson/question text; applying these to an installed pending concept needs a reviewed update workflow with new question revision IDs.",
+ "corrections": [
+  {
+   "concept_id": "sql-select",
+   "op": "replace_text",
+   "path": "theory.summary",
+   "old": "만드는 읽기 전용 질의입니다.",
+   "new": "만드는 질의입니다. 일반 SELECT는 데이터를 바꾸지 않지만 FOR UPDATE를 붙이면 선택한 행에 잠금을 겁니다.",
+   "reason": "PostgreSQL SELECT reference: FOR UPDATE/FOR SHARE make SELECT lock the selected rows, so an unqualified \"read-only\" claim is wrong.",
+   "evidence": "Fetched https://www.postgresql.org/docs/current/sql-select.html on 2026-12-03 and located the Locking Clause text.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "sql-select",
+   "op": "replace_text",
+   "path": "lesson.note",
+   "old": "조회는 데이터를 바꾸지 않습니다.",
+   "new": "일반 조회는 데이터를 바꾸지 않습니다.",
+   "reason": "Keep the lesson note consistent with the corrected summary.",
+   "evidence": "Same source as above.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "sql-aggregation",
+   "op": "replace_text",
+   "path": "theory.caution",
+   "old": "SELECT의 비집계 열은 GROUP BY에 있어야 합니다.",
+   "new": "SELECT의 비집계 열은 GROUP BY에 있어야 합니다(기본 키로 그룹화하면 같은 테이블의 다른 열을 허용하는 DB도 있습니다).",
+   "reason": "Overbroad rule; PostgreSQL allows functionally dependent columns when grouping by a primary key. Reviewer knowledge, PostgreSQL page not fetched.",
+   "evidence": "Not externally located in this review; low-risk qualification.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "foreign-key",
+   "op": "replace_text",
+   "path": "theory.caution",
+   "old": "일부 DB는 자식 열 인덱스를 자동으로 만들지 않습니다.",
+   "new": "일부 DB는 자식 열 인덱스를 자동으로 만들지 않습니다. 참조하는 열이 NULL이면 기본적으로 검사를 건너뛰므로 필수 관계에는 NOT NULL도 함께 선언해야 합니다.",
+   "reason": "Prior ledger flagged nullable foreign keys; the lesson never mentions that NULL referencing values bypass the check.",
+   "evidence": "Fetched https://www.postgresql.org/docs/current/ddl-constraints.html: \"a referencing row need not satisfy the foreign key constraint if any of its referencing columns are null ... declare the referencing column(s) as NOT NULL\".",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "btree-index",
+   "op": "replace_text",
+   "path": "theory.caution",
+   "old": "LIKE '%abc' 같은 앞부분 와일드카드나 열에 함수를 씌운 조건은 일반 B-tree를 쓰기 어렵습니다.",
+   "new": "LIKE '%abc' 같은 앞부분 와일드카드나 열에 함수를 씌운 조건은 일반 B-tree를 쓰기 어렵습니다. 접두어 LIKE도 PostgreSQL에서 DB가 C 로케일이 아니면 특수 연산자 클래스로 만든 인덱스가 필요합니다.",
+   "reason": "Prefix LIKE claim is correct only with qualification in PostgreSQL.",
+   "evidence": "Fetched https://www.postgresql.org/docs/current/indexes-types.html: anchored LIKE can use B-tree, but \"if your database does not use the C locale you will need to create the index with a special operator class\".",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "mvcc",
+   "op": "replace_text",
+   "path": "theory.example",
+   "old": "트랜잭션 A가 긴 보고서 조회를 하는 동안 B가 같은 행을 수정해 커밋해도 A는 시작 시점 스냅샷의 이전 값을 계속 읽습니다.",
+   "new": "트랜잭션 A가 하나의 긴 보고서 질의를 실행하는 동안 B가 같은 행을 수정해 커밋해도 A의 그 질의는 자신의 스냅샷의 이전 값을 계속 읽습니다. (PostgreSQL의 READ COMMITTED는 문장마다 새 스냅샷을 쓰고, REPEATABLE READ 이상은 트랜잭션 전체에 하나의 스냅샷을 씁니다.)",
+   "reason": "Example implied a transaction-wide start-time snapshot, which is true only for REPEATABLE READ and above or within one statement.",
+   "evidence": "Fetched https://www.postgresql.org/docs/current/transaction-iso.html: \"Read Committed mode starts each command with a new snapshot\"; repeatable read snapshot is as of the first statement.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "csrf",
+   "op": "replace_text",
+   "path": "theory.caution",
+   "old": "CORS는 응답을 읽는 것을 제한할 뿐 요청 전송 자체를 막지 못하므로 CSRF 방어가 아닙니다.",
+   "new": "CORS는 다른 출처가 응답을 읽는 것을 제한할 뿐, 폼 전송 같은 단순 요청이 서버에 도달하는 것을 막지 못하므로 CSRF 방어가 아닙니다.",
+   "reason": "The summary generalized to all requests; non-simple cross-origin requests are preflighted. The written rubric already says \"simple request\".",
+   "evidence": "Reviewer knowledge of the CORS preflight model; OWASP CSRF page fetched and lists SameSite, tokens and Origin checks, but the CORS wording was not located there.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "stack",
+   "op": "replace_text",
+   "path": "question:application:rubric",
+   "old": "이 입력은 ')'에서 pop한 '['과 종류가 달라",
+   "new": "이 입력은 ']'를 만났을 때 pop한 '('과 종류가 달라",
+   "reason": "Factual error. For '{[(])}' the stack is {,[,( when ']' arrives, so the popped item is '(' not '[' and the first mismatch is at ']' not ')'.",
+   "evidence": "Traced by hand and by running a 6-line stack checker (see docs/PHASE4_INDEPENDENT_REVIEW.md).",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "feature-scaling",
+   "op": "replace_text",
+   "path": "theory.usage",
+   "old": "KNN, SVM, 선형·로지스틱 회귀, 신경망처럼 거리나 경사에 민감한 모델에 적용합니다.",
+   "new": "KNN, SVM처럼 거리에 민감한 모델과, 경사하강법이나 규제를 쓰는 선형·로지스틱 회귀, 신경망에서 특히 중요합니다.",
+   "reason": "Plain least-squares linear regression is not scale-sensitive in its fit; the old wording overstated it.",
+   "evidence": "Reviewer knowledge; scikit-learn preprocessing page fetched for the fit-on-train rule only.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "git-conflict",
+   "op": "replace_text",
+   "path": "theory.caution",
+   "old": "어려우면 --abort로 중단할 수 있습니다.",
+   "new": "어려우면 --abort로 중단할 수 있습니다. 리베이스 중에는 현재 쪽과 합쳐지는 쪽의 의미가 병합 때와 뒤바뀌어 보일 수 있으니 표시의 출처를 확인합니다.",
+   "reason": "The marker meaning in the written rubric (current branch vs merged branch) holds for merge but is swapped during rebase.",
+   "evidence": "Reviewer knowledge of git rebase semantics; git-rebase docs fetched but the exact sentence was not located.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "nat",
+   "op": "replace_text",
+   "path": "theory.caution",
+   "old": "일부 프로토콜은 주소가 패킷 안에 있어 변환 시 문제가 생깁니다.",
+   "new": "일부 프로토콜은 주소가 패킷 안에 있어 변환 시 문제가 생깁니다. 주소만 바꾸는 Basic NAT와 포트까지 바꾸는 NAPT가 있으며 가정용 공유기는 보통 NAPT입니다.",
+   "reason": "Prior ledger flagged NAT versus port translation; the summary describes NAPT while the source (RFC 3022) distinguishes Basic NAT from NAPT.",
+   "evidence": "Fetched https://www.rfc-editor.org/rfc/rfc3022.txt: abstract defines Basic NAT and Network Address Port Translation (NAPT).",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "routing",
+   "op": "set_prerequisites",
+   "path": "prerequisites",
+   "old": [
+    "ip-address"
+   ],
+   "new": [
+    "ip-address",
+    "cidr"
+   ],
+   "reason": "Lesson, MCQ rubric and application rely on prefix notation, longest-prefix match and 0.0.0.0/0, which cidr introduces; order 71 < 72 so no cycle.",
+   "evidence": "Content read; cidr.order=71, routing.order=72, subnet.order=70.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "least-privilege",
+   "op": "replace_source",
+   "path": "sources[0]",
+   "old": {
+    "title": "OWASP Cheat Sheet Series (index page; no specific least-privilege page cited)",
+    "url": "https://cheatsheetseries.owasp.org/",
+    "authority": "primary",
+    "verification": "pending"
+   },
+   "new": {
+    "title": "OWASP Authorization Cheat Sheet: Enforce Least Privileges",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#enforce-least-privileges",
+    "authority": "primary",
+    "verification": "pending"
+   },
+   "reason": "The prior source was the OWASP index page, which the earlier ledger itself called inadequate.",
+   "evidence": "Fetched the OWASP Authorization Cheat Sheet; it has an \"Enforce Least Privileges\" section and an id=\"enforce-least-privileges\" anchor.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "http-connection",
+   "op": "add_source",
+   "path": "sources[+]",
+   "old": null,
+   "new": {
+    "title": "RFC 9114: HTTP/3",
+    "url": "https://www.rfc-editor.org/rfc/rfc9114",
+    "authority": "primary",
+    "verification": "pending"
+   },
+   "reason": "The lesson says HTTP/3 runs over QUIC; neither cited source (RFC 9113 = HTTP/2, MDN HTTP/1.x connection management) covers HTTP/3.",
+   "evidence": "Fetched https://www.rfc-editor.org/rfc/rfc9114.txt: \"RFC 9114 HTTP/3 ... a mapping of HTTP semantics over QUIC\".",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "pessimistic-locking",
+   "op": "add_source",
+   "path": "sources[+]",
+   "old": null,
+   "new": {
+    "title": "PostgreSQL documentation: SELECT (The Locking Clause)",
+    "url": "https://www.postgresql.org/docs/current/sql-select.html",
+    "authority": "primary",
+    "verification": "pending"
+   },
+   "reason": "NOWAIT and SKIP LOCKED are documented on the SELECT page, not on the cited explicit-locking page.",
+   "evidence": "Fetched both pages: sql-select.html contains NOWAIT/SKIP LOCKED; explicit-locking.html does not.",
+   "requires_new_question_revision": false
+  },
+  {
+   "concept_id": "os-process",
+   "op": "set_question_field",
+   "path": "os-process:mcq:v1.rubric",
+   "old": "프로세스와 CPU 가상화: 한 코어에서 여러 프로세스가 진행할 수 있는 이유는? 핵심 설명은 다음을 포함해야 합니다: 프로세스는 실행 중인 프로그램이며 명령 위치, 레지스터와 주소 공간 같은 실행 상태를 가집니다. 오해를 피할 점: 동시에 진행되는 것과 여러 코어에서 실제 병렬 실행되는 것은 다릅니다.",
+   "new": "정답은 운영체제가 실행 대상을 번갈아 전환하며 CPU 시간을 나눈다(시분할)는 점입니다. 프로세스마다 물리 CPU가 생긴다거나 모두 같은 순간에 실행된다는 선택지, 프로그램 파일과 실행 상태를 같은 것으로 보는 선택지를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-process",
+   "op": "set_question_field",
+   "path": "os-process:mcq:v1.explanation",
+   "old": "프로세스는 실행 중인 프로그램이며 명령 위치, 레지스터와 주소 공간 같은 실행 상태를 가집니다. 동시에 진행되는 것과 여러 코어에서 실제 병렬 실행되는 것은 다릅니다.",
+   "new": "한 코어는 한 순간에 하나의 명령 흐름만 실행하지만 운영체제가 실행 대상을 빠르게 바꾸면 여러 프로세스가 번갈아 진행됩니다(시분할). 프로세스마다 물리 CPU가 생기는 것은 아니며, 동시에 진행되는 것과 여러 코어에서 실제로 병렬 실행되는 것은 다릅니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-process",
+   "op": "set_question_field",
+   "path": "os-process:written:v1.rubric",
+   "old": "프로세스와 CPU 가상화: 프로그램 파일과 실행 중인 프로세스의 차이를 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 프로세스는 실행 중인 프로그램이며 명령 위치, 레지스터와 주소 공간 같은 실행 상태를 가집니다. 오해를 피할 점: 동시에 진행되는 것과 여러 코어에서 실제 병렬 실행되는 것은 다릅니다.",
+   "new": "프로그램 파일은 저장된 명령과 데이터이고 프로세스는 그것을 실행 중인 상태로 명령 위치(프로그램 카운터), 레지스터, 주소 공간 같은 실행 상태를 가진다는 구분이 필요합니다. 같은 프로그램 파일에서 여러 프로세스를 만들 수 있고 각 프로세스의 상태는 독립적이라는 점을 언급하면 좋습니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-process",
+   "op": "set_question_field",
+   "path": "os-process:application:v1.rubric",
+   "old": "프로세스와 CPU 가상화: 다운로드를 기다리는 프로세스와 계산 중인 프로세스가 있습니다. CPU 시간을 어떻게 사용할 수 있나요? 핵심 설명은 다음을 포함해야 합니다: 프로세스는 실행 중인 프로그램이며 명령 위치, 레지스터와 주소 공간 같은 실행 상태를 가집니다. 오해를 피할 점: 동시에 진행되는 것과 여러 코어에서 실제 병렬 실행되는 것은 다릅니다.",
+   "new": "다운로드를 기다리는 프로세스는 I/O가 끝나기 전에는 실행할 수 없는 대기(blocked) 상태이므로, 운영체제가 그동안 CPU를 실행 가능한 계산 프로세스에 넘겨 CPU 활용도를 높일 수 있다고 설명해야 합니다. I/O가 끝나면 대기 프로세스가 다시 실행 가능(ready) 상태가 되고 어떤 프로세스를 언제 실행할지는 운영체제의 스케줄링이 정한다는 점을 포함해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-virtual-memory",
+   "op": "set_question_field",
+   "path": "os-virtual-memory:mcq:v1.rubric",
+   "old": "가상 주소 공간: 서로 다른 프로세스의 같은 가상 주소는 무엇을 의미하나요? 핵심 설명은 다음을 포함해야 합니다: 각 프로세스의 가상 주소 공간은 물리 메모리와 구분되는 메모리 추상화입니다. 오해를 피할 점: 가상 메모리를 단순히 디스크 스왑과 동일시하면 주소 변환과 보호 기능을 놓칩니다.",
+   "new": "정답은 서로 다른 프로세스의 같은 가상 주소가 반드시 같은 물리 메모리를 뜻하지는 않는다는 점입니다. 같은 숫자가 같은 데이터를 뜻한다거나 가상 주소가 디스크 위치라는 오해, 보호를 자동으로 우회한다는 오해를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-virtual-memory",
+   "op": "set_question_field",
+   "path": "os-virtual-memory:mcq:v1.explanation",
+   "old": "각 프로세스의 가상 주소 공간은 물리 메모리와 구분되는 메모리 추상화입니다. 가상 메모리를 단순히 디스크 스왑과 동일시하면 주소 변환과 보호 기능을 놓칩니다.",
+   "new": "가상 주소는 프로세스마다 따로 가진 주소 공간 안의 주소이며 운영체제와 하드웨어가 물리 메모리 위치로 변환합니다. 그래서 두 프로세스가 같은 숫자의 주소를 써도 서로 다른 물리 위치에 대응할 수 있고, 이것이 프로세스 간 격리와 보호의 바탕입니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-virtual-memory",
+   "op": "set_question_field",
+   "path": "os-virtual-memory:written:v1.rubric",
+   "old": "가상 주소 공간: 가상 주소 공간이 격리와 프로그래밍에 주는 이점을 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 각 프로세스의 가상 주소 공간은 물리 메모리와 구분되는 메모리 추상화입니다. 오해를 피할 점: 가상 메모리를 단순히 디스크 스왑과 동일시하면 주소 변환과 보호 기능을 놓칩니다.",
+   "new": "각 프로세스가 자신만의 연속된 주소 공간을 가진 것처럼 프로그래밍할 수 있다는 편의와, 다른 프로세스의 메모리를 임의로 읽거나 쓰지 못하는 격리·보호의 이점을 설명해야 합니다. 가상 메모리를 디스크 스왑과 같은 것으로 설명하면 불충분합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-virtual-memory",
+   "op": "set_question_field",
+   "path": "os-virtual-memory:application:v1.rubric",
+   "old": "가상 주소 공간: 두 프로세스가 같은 주소를 출력했습니다. 같은 데이터를 공유한다고 결론 내려도 될까요? 핵심 설명은 다음을 포함해야 합니다: 각 프로세스의 가상 주소 공간은 물리 메모리와 구분되는 메모리 추상화입니다. 오해를 피할 점: 가상 메모리를 단순히 디스크 스왑과 동일시하면 주소 변환과 보호 기능을 놓칩니다.",
+   "new": "아니요. 가상 주소가 같아도 프로세스마다 주소 공간이 달라 서로 다른 물리 메모리에 대응할 수 있으므로 같은 데이터를 공유한다고 결론 낼 수 없다고 설명해야 합니다. 공유 여부는 공유 메모리나 파일 매핑처럼 명시적으로 공유를 설정했는지로 확인해야 한다는 점을 포함해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-files",
+   "op": "set_question_field",
+   "path": "os-files:mcq:v1.rubric",
+   "old": "파일과 디렉터리: UNIX 파일과 디렉터리의 기본 역할은? 핵심 설명은 다음을 포함해야 합니다: UNIX 계열 파일 인터페이스에서 파일은 바이트 열이고 디렉터리는 이름과 파일을 연결합니다. 오해를 피할 점: 메모리에서 쓰기 호출이 끝난 것만으로 정전 이후의 영속성을 보장했다고 단정하지 않습니다.",
+   "new": "정답은 파일은 바이트의 열이고 디렉터리는 사람이 읽는 이름을 파일(또는 다른 디렉터리)에 연결한다는 설명입니다. 파일이 항상 텍스트라는 오해, 디렉터리나 경로를 CPU 실행 상태나 레지스터로 보는 오해를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-files",
+   "op": "set_question_field",
+   "path": "os-files:mcq:v1.explanation",
+   "old": "UNIX 계열 파일 인터페이스에서 파일은 바이트 열이고 디렉터리는 이름과 파일을 연결합니다. 메모리에서 쓰기 호출이 끝난 것만으로 정전 이후의 영속성을 보장했다고 단정하지 않습니다.",
+   "new": "UNIX 계열에서 파일은 바이트를 순서대로 담은 열이며 내용을 어떻게 해석할지는 프로그램이 정합니다. 디렉터리는 이름과 파일 또는 하위 디렉터리의 대응을 담습니다. 텍스트만 담는다는 선택지나 CPU 상태와 연결한 선택지는 틀립니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-files",
+   "op": "set_question_field",
+   "path": "os-files:written:v1.rubric",
+   "old": "파일과 디렉터리: 파일 내용과 디렉터리 이름의 역할을 구분하세요. 핵심 설명은 다음을 포함해야 합니다: UNIX 계열 파일 인터페이스에서 파일은 바이트 열이고 디렉터리는 이름과 파일을 연결합니다. 오해를 피할 점: 메모리에서 쓰기 호출이 끝난 것만으로 정전 이후의 영속성을 보장했다고 단정하지 않습니다.",
+   "new": "파일 내용은 바이트 열이고 디렉터리는 이름을 파일이나 다른 디렉터리에 연결하는 목록 구조라는 역할 구분을 말해야 합니다. 경로를 열어 바이트를 읽는 작업과 디렉터리 목록을 조회하는 작업이 서로 다른 연산이라는 점을 언급하면 좋습니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "os-files",
+   "op": "set_question_field",
+   "path": "os-files:application:v1.rubric",
+   "old": "파일과 디렉터리: 저장 성공 후 정전으로 데이터가 사라졌습니다. 쓰기 완료와 영속성의 차이를 어떻게 조사하나요? 핵심 설명은 다음을 포함해야 합니다: UNIX 계열 파일 인터페이스에서 파일은 바이트 열이고 디렉터리는 이름과 파일을 연결합니다. 오해를 피할 점: 메모리에서 쓰기 호출이 끝난 것만으로 정전 이후의 영속성을 보장했다고 단정하지 않습니다.",
+   "new": "쓰기 호출이 반환되었다는 것은 보통 데이터가 운영체제의 메모리 버퍼에 전달되었다는 뜻이지 저장장치에 영속적으로 기록되었다는 보장이 아님을 설명해야 합니다. 응용 프로그램이 fsync 같은 영속화 요청을 했는지, 파일 시스템과 저장장치의 캐시 설정은 어떤지 점검하는 조사 순서를 제시해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-subword",
+   "op": "set_question_field",
+   "path": "genai-subword:mcq:v1.rubric",
+   "old": "서브워드 토큰: 서브워드 방식이 드문 단어를 다루는 방법은? 핵심 설명은 다음을 포함해야 합니다: 서브워드 토큰화는 단어보다 작은 조각을 활용해 드문 단어도 조각의 시퀀스로 표현합니다. 오해를 피할 점: 토큰 하나가 항상 단어 하나이거나 문자 하나라고 가정하지 않습니다.",
+   "new": "정답은 드문 단어를 더 작은 서브워드 조각의 열로 나누어 표현한다는 설명입니다. 모든 단어를 하나의 토큰으로 만든다거나 드문 단어를 삭제한다는 선택지를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-subword",
+   "op": "set_question_field",
+   "path": "genai-subword:mcq:v1.explanation",
+   "old": "서브워드 토큰화는 단어보다 작은 조각을 활용해 드문 단어도 조각의 시퀀스로 표현합니다. 토큰 하나가 항상 단어 하나이거나 문자 하나라고 가정하지 않습니다.",
+   "new": "서브워드 방식은 어휘에 없는 드문 단어도 어휘에 있는 더 작은 조각들의 열로 나누어 표현합니다. 모든 단어를 하나의 토큰으로 만들거나 드문 단어를 버리는 것이 아니며 토큰 하나가 단어 하나와 같다고 가정할 수 없습니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-subword",
+   "op": "set_question_field",
+   "path": "genai-subword:written:v1.rubric",
+   "old": "서브워드 토큰: 서브워드가 고정 단어 어휘의 한계를 어떻게 줄이는지 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 서브워드 토큰화는 단어보다 작은 조각을 활용해 드문 단어도 조각의 시퀀스로 표현합니다. 오해를 피할 점: 토큰 하나가 항상 단어 하나이거나 문자 하나라고 가정하지 않습니다.",
+   "new": "고정된 단어 어휘는 어휘에 없는 단어를 표현하지 못하지만 서브워드는 단어를 조각의 시퀀스로 분해해 드물거나 새로운 단어도 표현할 수 있다는 점을 설명해야 합니다. 분할 결과는 사용하는 토크나이저의 어휘와 규칙에 달려 있다는 점을 언급하면 좋습니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-subword",
+   "op": "set_question_field",
+   "path": "genai-subword:application:v1.rubric",
+   "old": "서브워드 토큰: 새로운 제품 이름이 사전에 없습니다. 서브워드 방식의 표현과 의미 이해를 구분해 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 서브워드 토큰화는 단어보다 작은 조각을 활용해 드문 단어도 조각의 시퀀스로 표현합니다. 오해를 피할 점: 토큰 하나가 항상 단어 하나이거나 문자 하나라고 가정하지 않습니다.",
+   "new": "사전에 없는 제품 이름도 알려진 서브워드 조각들의 열로 표현할 수 있다는 점은 설명할 수 있지만, 조각으로 표현되는 것과 모델이 그 이름의 의미를 이해하는 것은 별개라고 구분해야 합니다. 의미 이해는 학습 데이터와 문맥에 달려 있어 따로 평가해야 한다는 점을 포함해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-transformer",
+   "op": "set_question_field",
+   "path": "genai-transformer:mcq:v1.rubric",
+   "old": "트랜스포머와 어텐션: 원래 트랜스포머의 핵심 구조적 특징은? 핵심 설명은 다음을 포함해야 합니다: 원래 트랜스포머는 순환이나 합성곱 없이 어텐션 중심으로 구성한 시퀀스 변환 구조입니다. 오해를 피할 점: 어텐션 가중치를 사실 검증이나 사람과 같은 이해의 보증으로 취급하지 않습니다.",
+   "new": "정답은 원래 트랜스포머가 순환이나 합성곱 대신 어텐션을 중심으로 구성되었다는 설명입니다. 어텐션을 쓰지 않는다거나 구조만으로 출력의 사실성을 보장한다는 선택지를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-transformer",
+   "op": "set_question_field",
+   "path": "genai-transformer:mcq:v1.explanation",
+   "old": "원래 트랜스포머는 순환이나 합성곱 없이 어텐션 중심으로 구성한 시퀀스 변환 구조입니다. 어텐션 가중치를 사실 검증이나 사람과 같은 이해의 보증으로 취급하지 않습니다.",
+   "new": "원 논문의 트랜스포머는 순환 신경망이나 합성곱 없이 어텐션 메커니즘을 중심으로 시퀀스 변환 모델을 구성했습니다. 어텐션은 입력 위치 사이의 관계를 반영하는 방법이며 출력의 사실성이나 이해를 보증하지 않습니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-transformer",
+   "op": "set_question_field",
+   "path": "genai-transformer:written:v1.rubric",
+   "old": "트랜스포머와 어텐션: 트랜스포머가 원 논문에서 제시한 구조적 변화를 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 원래 트랜스포머는 순환이나 합성곱 없이 어텐션 중심으로 구성한 시퀀스 변환 구조입니다. 오해를 피할 점: 어텐션 가중치를 사실 검증이나 사람과 같은 이해의 보증으로 취급하지 않습니다.",
+   "new": "원 논문이 순환과 합성곱 대신 어텐션 중심의 인코더-디코더 구조를 제안했다는 점과, 입력의 관련 위치를 직접 참조해 시퀀스를 변환한다는 개념을 설명해야 합니다. 현대의 모든 모델이 같은 구조는 아니라는 한계를 언급하면 좋습니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-transformer",
+   "op": "set_question_field",
+   "path": "genai-transformer:application:v1.rubric",
+   "old": "트랜스포머와 어텐션: 팀원이 어텐션이 있으므로 출력은 항상 참이라고 주장합니다. 구조와 검증을 어떻게 구분하나요? 핵심 설명은 다음을 포함해야 합니다: 원래 트랜스포머는 순환이나 합성곱 없이 어텐션 중심으로 구성한 시퀀스 변환 구조입니다. 오해를 피할 점: 어텐션 가중치를 사실 검증이나 사람과 같은 이해의 보증으로 취급하지 않습니다.",
+   "new": "어텐션은 입력 위치 사이의 관련성을 계산하는 구조적 메커니즘이고 출력이 참인지는 근거 대조나 평가 같은 별도 검증이 필요하다고 구분해야 합니다. 어텐션 가중치를 사실성이나 이해의 증거로 취급하지 않는다는 점과 출처 확인 같은 검증 방법을 제시해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-rag",
+   "op": "set_question_field",
+   "path": "genai-rag:mcq:v1.rubric",
+   "old": "검색 증강 생성: RAG가 결합하는 두 요소는? 핵심 설명은 다음을 포함해야 합니다: RAG는 생성 모델의 파라미터 지식과 외부 문서 검색을 결합하는 접근입니다. 오해를 피할 점: 논문의 성능 개선은 모든 답변의 정확성 보증이 아닙니다. 검색 누락과 근거 불일치를 점검합니다.",
+   "new": "정답은 생성 모델의 파라미터 지식과 외부 문서 검색을 결합한다는 설명입니다. 검색 없는 암기나 정확성 보증을 내세운 선택지, 하드웨어 개념을 섞은 선택지를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-rag",
+   "op": "set_question_field",
+   "path": "genai-rag:mcq:v1.explanation",
+   "old": "RAG는 생성 모델의 파라미터 지식과 외부 문서 검색을 결합하는 접근입니다. 논문의 성능 개선은 모든 답변의 정확성 보증이 아닙니다. 검색 누락과 근거 불일치를 점검합니다.",
+   "new": "RAG는 모델 파라미터에 저장된 지식에 더해 질문과 관련된 외부 문서를 검색해 생성에 활용합니다. 검색을 쓴다고 정확성이 보증되는 것은 아니며 검색 누락이나 근거와 다른 답변을 따로 점검해야 합니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-rag",
+   "op": "set_question_field",
+   "path": "genai-rag:written:v1.rubric",
+   "old": "검색 증강 생성: RAG에서 검색과 생성이 맡는 역할을 구분하세요. 핵심 설명은 다음을 포함해야 합니다: RAG는 생성 모델의 파라미터 지식과 외부 문서 검색을 결합하는 접근입니다. 오해를 피할 점: 논문의 성능 개선은 모든 답변의 정확성 보증이 아닙니다. 검색 누락과 근거 불일치를 점검합니다.",
+   "new": "검색 부분은 질문과 관련된 문서를 찾아 근거를 제공하고 생성 부분은 그 근거와 모델 지식을 바탕으로 답변을 만든다는 역할 구분이 필요합니다. 검색 품질과 답변 품질을 따로 평가해야 한다는 점을 언급해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "genai-rag",
+   "op": "set_question_field",
+   "path": "genai-rag:application:v1.rubric",
+   "old": "검색 증강 생성: 검색된 문서와 다른 수치를 답한 시스템을 평가하려면 무엇을 각각 확인해야 하나요? 핵심 설명은 다음을 포함해야 합니다: RAG는 생성 모델의 파라미터 지식과 외부 문서 검색을 결합하는 접근입니다. 오해를 피할 점: 논문의 성능 개선은 모든 답변의 정확성 보증이 아닙니다. 검색 누락과 근거 불일치를 점검합니다.",
+   "new": "검색 단계에서는 관련 문서가 검색 결과에 포함되었는지(검색 누락)와 해당 수치가 문서에 있는지를, 생성 단계에서는 답변이 검색된 문서의 내용과 일치하는지(근거 일치)를 각각 확인해야 합니다. 원인이 검색 실패인지 생성 오류인지 구분해 개선한다는 점을 포함해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-feedback",
+   "op": "set_question_field",
+   "path": "physical-feedback:mcq:v1.rubric",
+   "old": "센서와 피드백 제어: 피드백 제어 루프에서 센서 측정의 역할은? 핵심 설명은 다음을 포함해야 합니다: 로봇 제어기는 센서 측정과 목표를 바탕으로 구동기 명령을 반복 갱신합니다. 오해를 피할 점: 명령을 보낸 것과 목표 상태에 도달한 것은 다릅니다. 피드백을 확인해야 합니다.",
+   "new": "정답은 센서 측정이 현재 상태를 제어기에 알려 구동기 명령을 갱신하게 한다는 설명입니다. 고정 명령만 보낸다거나 명령 전송만으로 성공을 확정한다는 선택지를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-feedback",
+   "op": "set_question_field",
+   "path": "physical-feedback:mcq:v1.explanation",
+   "old": "로봇 제어기는 센서 측정과 목표를 바탕으로 구동기 명령을 반복 갱신합니다. 명령을 보낸 것과 목표 상태에 도달한 것은 다릅니다. 피드백을 확인해야 합니다.",
+   "new": "피드백 제어에서 제어기는 목표와 센서로 측정한 현재 상태를 바탕으로 구동기 명령을 반복해서 갱신합니다. 명령을 보냈다고 목표에 도달한 것은 아니므로 센서 측정으로 확인해야 합니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-feedback",
+   "op": "set_question_field",
+   "path": "physical-feedback:written:v1.rubric",
+   "old": "센서와 피드백 제어: 목표, 센서, 제어기와 구동기의 관계를 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 로봇 제어기는 센서 측정과 목표를 바탕으로 구동기 명령을 반복 갱신합니다. 오해를 피할 점: 명령을 보낸 것과 목표 상태에 도달한 것은 다릅니다. 피드백을 확인해야 합니다.",
+   "new": "목표는 원하는 동작이고 센서는 현재 상태를 측정하며 제어기는 목표와 측정값을 바탕으로 명령을 계산하고 구동기는 그 명령을 물리적 동작으로 바꾼다는 관계를 설명해야 합니다. 이 과정이 반복되는 루프라는 점을 언급하면 좋습니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-feedback",
+   "op": "set_question_field",
+   "path": "physical-feedback:application:v1.rubric",
+   "old": "센서와 피드백 제어: 로봇 관절에 목표를 보냈지만 아직 도달하지 않았습니다. 명령 전송과 피드백 확인을 구분하세요. 핵심 설명은 다음을 포함해야 합니다: 로봇 제어기는 센서 측정과 목표를 바탕으로 구동기 명령을 반복 갱신합니다. 오해를 피할 점: 명령을 보낸 것과 목표 상태에 도달한 것은 다릅니다. 피드백을 확인해야 합니다.",
+   "new": "명령 전송은 제어기가 구동기에 요청을 낸 것이고 목표 도달은 센서 측정으로 확인되는 별개의 사실이라고 구분해야 합니다. 관절 센서 값을 목표와 비교하고 허용 오차와 제한 시간 안에 도달했는지 확인하며 실패 시 처리 방안을 제시해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-frames",
+   "op": "set_question_field",
+   "path": "physical-frames:mcq:v1.rubric",
+   "old": "좌표계와 강체 변환: T_sb와 T_bc의 합성으로 T_sc를 얻는 식은? 핵심 설명은 다음을 포함해야 합니다: 3차원 강체의 위치와 방향은 회전과 병진을 합친 4×4 동차 변환으로 표현할 수 있습니다. 오해를 피할 점: 행렬 곱은 일반적으로 교환법칙이 성립하지 않습니다. 역변환은 좌표계 방향을 바꿉니다.",
+   "new": "정답은 T_sc = T_sb T_bc 로, 인접한 첨자가 맞물리도록 순서대로 곱한다는 점입니다. 덧셈이나 순서 무관·교환 가능하다는 선택지를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-frames",
+   "op": "set_question_field",
+   "path": "physical-frames:mcq:v1.explanation",
+   "old": "3차원 강체의 위치와 방향은 회전과 병진을 합친 4×4 동차 변환으로 표현할 수 있습니다. 행렬 곱은 일반적으로 교환법칙이 성립하지 않습니다. 역변환은 좌표계 방향을 바꿉니다.",
+   "new": "T_sb는 {b} 좌표계를 {s} 기준으로 나타내고 T_bc는 {c}를 {b} 기준으로 나타내므로 T_sb T_bc가 {c}를 {s} 기준으로 나타내는 T_sc입니다. 행렬 곱은 일반적으로 교환법칙이 성립하지 않아 순서를 바꾸면 안 되고 덧셈은 합성이 아닙니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-frames",
+   "op": "set_question_field",
+   "path": "physical-frames:written:v1.rubric",
+   "old": "좌표계와 강체 변환: 회전과 병진, 변환 방향과 곱셈 순서를 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 3차원 강체의 위치와 방향은 회전과 병진을 합친 4×4 동차 변환으로 표현할 수 있습니다. 오해를 피할 점: 행렬 곱은 일반적으로 교환법칙이 성립하지 않습니다. 역변환은 좌표계 방향을 바꿉니다.",
+   "new": "동차 변환 행렬이 회전과 병진을 하나의 4×4 행렬로 표현한다는 점, 첨자가 어떤 좌표계를 어느 좌표계 기준으로 나타내는지 보여 준다는 점, 합성은 행렬 곱이며 순서가 결과를 바꾼다는 점을 설명해야 합니다. 역변환은 변환의 방향을 뒤집는다는 점을 언급하면 좋습니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-frames",
+   "op": "set_question_field",
+   "path": "physical-frames:application:v1.rubric",
+   "old": "좌표계와 강체 변환: 카메라 기준 물체 위치를 로봇 기준 위치로 옮길 때 어떤 좌표계 관계를 확인해야 하나요? 핵심 설명은 다음을 포함해야 합니다: 3차원 강체의 위치와 방향은 회전과 병진을 합친 4×4 동차 변환으로 표현할 수 있습니다. 오해를 피할 점: 행렬 곱은 일반적으로 교환법칙이 성립하지 않습니다. 역변환은 좌표계 방향을 바꿉니다.",
+   "new": "카메라 기준 물체 위치 T_c,obj를 로봇 기준으로 옮기려면 로봇 기준에서 본 카메라의 위치·방향 T_r,c가 필요하며 T_r,obj = T_r,c T_c,obj 로 합성한다고 설명해야 합니다. 각 변환이 어느 좌표계에서 어느 좌표계로의 것인지 확인하고 방향이 반대이면 역변환을 써야 한다는 점을 포함해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-sim2real",
+   "op": "set_question_field",
+   "path": "physical-sim2real:mcq:v1.rubric",
+   "old": "시뮬레이션과 현실의 차이: 원 논문의 도메인 무작위화가 바꾼 것은? 핵심 설명은 다음을 포함해야 합니다: 시뮬레이션과 현실의 차이는 학습한 시각 모델의 실제 환경 전이를 어렵게 할 수 있습니다. 오해를 피할 점: 그 실험의 성공을 모든 로봇과 환경의 성능 또는 안전성 보증으로 일반화하지 않습니다.",
+   "new": "정답은 시뮬레이터의 렌더링 조건(예: 텍스처)을 다양하게 무작위로 바꾸는 것입니다. 현실 성능을 검증 없이 확정하거나 센서를 제거한다는 선택지를 구분해야 합니다.",
+   "reason": "Rubric was a mechanical template (prompt + theory summary + caution) that does not state the correct answer or distractor logic.",
+   "evidence": "Compared with the cited primary source scope (see ledger); content authored by this reviewer, not by the source.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-sim2real",
+   "op": "set_question_field",
+   "path": "physical-sim2real:mcq:v1.explanation",
+   "old": "시뮬레이션과 현실의 차이는 학습한 시각 모델의 실제 환경 전이를 어렵게 할 수 있습니다. 그 실험의 성공을 모든 로봇과 환경의 성능 또는 안전성 보증으로 일반화하지 않습니다.",
+   "new": "도메인 무작위화는 시뮬레이터 이미지의 렌더링 조건(원 논문에서는 무작위 텍스처 등)을 다양하게 바꿔 학습시켜 모델이 시뮬레이션의 특정 모습에 의존하지 않게 하려는 방법입니다. 시뮬레이션 성능만으로 현실 성능을 확정할 수 없으며 별도 검증이 필요합니다.",
+   "reason": "Explanation duplicated theory text instead of explaining why the answer is right and the others are wrong.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-sim2real",
+   "op": "set_question_field",
+   "path": "physical-sim2real:written:v1.rubric",
+   "old": "시뮬레이션과 현실의 차이: 현실 차이와 시각적 도메인 무작위화의 관계를 설명하세요. 핵심 설명은 다음을 포함해야 합니다: 시뮬레이션과 현실의 차이는 학습한 시각 모델의 실제 환경 전이를 어렵게 할 수 있습니다. 오해를 피할 점: 그 실험의 성공을 모든 로봇과 환경의 성능 또는 안전성 보증으로 일반화하지 않습니다.",
+   "new": "시뮬레이션과 현실의 차이 때문에 시뮬레이션 이미지로만 학습한 시각 모델이 현실에서 성능이 떨어질 수 있다는 문제와, 렌더링 조건을 무작위로 다양화하면 모델이 그 변화에 둔감해져 전이 가능성이 커질 수 있다는 관계를 설명해야 합니다. 그 효과가 모든 로봇과 환경에서 보장되는 것은 아니라는 한계를 언급해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  },
+  {
+   "concept_id": "physical-sim2real",
+   "op": "set_question_field",
+   "path": "physical-sim2real:application:v1.rubric",
+   "old": "시뮬레이션과 현실의 차이: 시뮬레이션 검출 점수가 높습니다. 실제 환경에서도 성공한다고 말하기 전에 어떤 한계를 밝혀야 하나요? 핵심 설명은 다음을 포함해야 합니다: 시뮬레이션과 현실의 차이는 학습한 시각 모델의 실제 환경 전이를 어렵게 할 수 있습니다. 오해를 피할 점: 그 실험의 성공을 모든 로봇과 환경의 성능 또는 안전성 보증으로 일반화하지 않습니다.",
+   "new": "시뮬레이션 점수가 실제 성공을 보장하지 않으므로 실제 환경에서의 별도 평가가 필요하며, 센서·조명·물체·환경이 시뮬레이션과 다르다는 점, 사용한 무작위화의 범위, 안전에 대한 보증이 없다는 점을 밝혀야 합니다. 실제 데이터로 검증한 결과를 함께 보고해야 한다는 점을 포함해야 합니다.",
+   "reason": "Templated rubric not specific to this question.",
+   "evidence": "Same as above.",
+   "requires_new_question_revision": true
+  }
+ ]
+}

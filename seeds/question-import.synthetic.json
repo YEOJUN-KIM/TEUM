@@ -1,0 +1,13 @@
+{
+ "format":"study-question-import/v1",
+ "id":"synthetic-interview-example",
+ "items":[{
+   "id":"hash-key-lookup",
+   "concept":"hash-table",
+   "prompt":"합성 면접 예제: 사용자 ID를 키로 프로필을 저장하는 해시 테이블에서, 키가 충돌했을 때 필요한 처리는?",
+   "options":[{"id":"resolve","text":"서로 다른 키를 구분하는 충돌 해결 절차를 사용한다"},{"id":"overwrite","text":"다른 키의 기존 값을 확인 없이 덮어쓴다"},{"id":"reject","text":"서로 다른 모든 키의 저장을 항상 거부한다"},{"id":"sort","text":"충돌 여부와 관계없이 입력 키를 모두 같은 값으로 바꾼다"}],
+   "answer_id":"resolve",
+   "explanation":"서로 다른 키가 같은 저장 위치에 대응할 수 있으므로 체이닝이나 개방 주소법 등으로 충돌을 해결하고 키를 비교해야 합니다.",
+   "provenance":{"origin":"synthetic"}
+ }]
+}

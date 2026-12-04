@@ -21,7 +21,8 @@ def build_entries(lessons=None, theory=None, meta=None):
         m = meta.get(l["id"], {})
         entries.append(dict(id=l["id"], title=l["title"], en=m.get("en", ""), abbr=list(m.get("abbr", [])),
                             aliases=list(m.get("aliases", [])), category=l["category"],
-                            added=m.get("added", "1970-01-01"), order=order, summary=theory[l["id"]]["summary"]))
+                            added=m.get("added", "1970-01-01"), order=order,
+                            summary=theory[l["id"]].get('presentation', {}).get('definition', theory[l["id"]]["summary"])))
     return entries
 
 ENTRIES = build_entries()

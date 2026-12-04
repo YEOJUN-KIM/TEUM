@@ -35,10 +35,11 @@ class Checks(unittest.TestCase):
         self.assertEqual(q["kind"], "mcq")
         self.assertNotIn("correct_index", q)
         self.assertNotIn("note", q)
+        correct=q['options'].index(self.store.questions[q['question_id']]['options'][self.store.questions[q['question_id']]['correct']])
         timings=[]
         def submit():
             t=time.perf_counter()
-            result=self.store.answer(q["id"], 0)
+            result=self.store.answer(q["id"], correct)
             timings.append((time.perf_counter()-t)*1000)
             return result
         with ThreadPoolExecutor(max_workers=5) as pool:
@@ -50,7 +51,7 @@ class Checks(unittest.TestCase):
         self.assertGreater(datetime.fromisoformat(card["due"]), datetime.now(timezone.utc))
         self.assertEqual(Store(self.db).get_attempt(q["id"])["status"], "graded")
         self.assertNotEqual(self.store.next_question()["concept_id"], q["concept_id"])
-        with self.assertRaises(ValueError): self.store.answer(q["id"], 1)
+        with self.assertRaises(ValueError): self.store.answer(q["id"], (correct+1)%4)
         EVIDENCE["metrics"]["sqlite_mcq_concurrent_ms"]=timings
 
     def test_pending_evaluation_and_adaptive_selection(self):
@@ -71,13 +72,15 @@ class Checks(unittest.TestCase):
             db.execute("UPDATE cards SET fsrs=? WHERE id='transaction'",(c.to_json(),))
         adaptive=self.store.next_question()
         self.assertEqual(adaptive["concept_id"],"transaction")
-        self.assertEqual(adaptive["kind"],"written")
+        self.assertEqual(adaptive["kind"],"application")  # high understanding uses applied review
 
     def test_validation_and_wrong_answer(self):
         q=self.store.next_question()
         for value in [-1,4,True,"0",None]:
             with self.assertRaises(ValueError): self.store.answer(q["id"],value)
-        r=self.store.answer(q["id"],1)
+        source=self.store.questions[q['question_id']]
+        correct=q['options'].index(source['options'][source['correct']])
+        r=self.store.answer(q["id"],(correct+1)%len(q['options']))
         self.assertEqual(r["level"],1)
         q=self.store.next_question(True,"http","written")
         for value in ["", " " ,"가"*4001,0]:
@@ -107,7 +110,9 @@ class Checks(unittest.TestCase):
                         q=client.post("/api/next",json={}).json()
                         attempt_id=q["id"]
                         t=time.perf_counter()
-                        response=client.post("/api/answer",json={"attempt_id":attempt_id,"answer":0})
+                        source=self.store.questions[q['question_id']]
+                        correct=q['options'].index(source['options'][source['correct']])
+                        response=client.post("/api/answer",json={"attempt_id":attempt_id,"answer":correct})
                         durations.append((time.perf_counter()-t)*1000)
                         self.assertEqual(response.status_code,200)
                         self.assertEqual(response.json()["level"],3)

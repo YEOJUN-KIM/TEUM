@@ -1,0 +1,29 @@
+"""Read-only index/workspace inventory; never invokes Git or opens a learning DB."""
+import hashlib
+import json
+from pathlib import Path
+import struct
+
+root = Path(__file__).resolve().parent
+data = (root / '.git/index').read_bytes()
+assert struct.unpack('>I', data[4:8])[0] == 2
+offset = 12
+tracked, changed = [], []
+for _ in range(struct.unpack('>I', data[8:12])[0]):
+    start = offset
+    sha = data[offset + 40:offset + 60].hex()
+    end = data.index(b'\0', offset + 62)
+    name = data[offset + 62:end].decode()
+    offset = start + ((end - start + 1 + 7) // 8) * 8
+    tracked.append(name)
+    path = root / name
+    raw = path.read_bytes() if path.exists() else b''
+    def digest(value):
+        return hashlib.sha1(b'blob ' + str(len(value)).encode() + b'\0' + value).hexdigest()
+    if not path.exists() or sha not in (digest(raw), digest(raw.replace(b'\r\n', b'\n'))):
+        changed.append(name)
+result = {'preexisting_tracked_changes': changed, 'tracked_files': tracked,
+          'source_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                            for p in root.glob('*.py')}}
+(root / 'docs/phase1-baseline.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+print(json.dumps({'preexisting_tracked_changes': changed}, indent=2))

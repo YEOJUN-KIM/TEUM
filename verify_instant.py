@@ -86,7 +86,10 @@ class Instant(unittest.TestCase):
         ms = EVIDENCE["mcp_roundtrip_ms"]
         if ms:
             EVIDENCE["mcp_read_median_ms"] = statistics.median(ms)
-        Path(ROOT / "instant-verification.json").write_text(json.dumps(EVIDENCE, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Imported regression suites must not overwrite an existing workspace report.
+        target = os.environ.get('STUDY_INSTANT_REPORT')
+        if target or __name__ == '__main__':
+            Path(target or ROOT / "instant-verification.json").write_text(json.dumps(EVIDENCE, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

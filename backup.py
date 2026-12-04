@@ -21,6 +21,7 @@ from datetime import date, datetime, timezone
 
 from fsrs import Card
 from content import BY_ID, LESSONS
+import catalog as content_catalog
 from store import (EXTRA_MODES, EXTRA_QUOTAS, KINDS, LEVELS, SCHEMA_VERSION, SETTING_DEFAULTS, now)
 
 FORMAT = "study-poc-backup"
@@ -36,13 +37,14 @@ AUTO_RE = re.compile(r"^(pre-restore|pre-merge)-\d{8}T\d{6}Z-[0-9a-f]{6}\.zip$")
 TABLES = {
     "cards": ["id", "fsrs", "level", "reviews", "first_seen", "last_review"],
     "attempts": ["id", "concept_id", "kind", "question", "answer", "status", "level", "feedback", "source",
-                 "created", "completed", "card_version", "fsrs_log", "origin", "extra_session"],
+                 "created", "completed", "card_version", "fsrs_log", "origin", "extra_session", "variant"],
     "theory_views": ["id", "concept_id", "attempt_id", "started"],
     "extra_sessions": ["id", "day", "mode", "quota", "created"],
+    "tutor_notes": ["id", "concept_id", "question", "answer", "created"],  # schema 3 (ST-11); absent in older archives
 }
 V1_DEFAULTS = {"origin": "base", "extra_session": None}  # attempts columns absent from schema_version 1
 RANK = {"open": 0, "pending": 1, "graded": 2}
-SOURCES = (None, "local_mcq", "manual_import_unverified", "mcp_client_unverified")
+SOURCES = (None, "local_mcq", "manual_import_unverified", "mcp_client_unverified", "siwc_chatgpt_plan")
 ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 
 class BackupError(ValueError):
@@ -61,7 +63,23 @@ def read_snapshot(conn):
         if r["key"] in SETTING_DEFAULTS:
             settings[r["key"]] = json.loads(r["value"])
     data["settings"] = settings
+    package = content_catalog.snapshot(conn)
+    seed = content_catalog.load_seed()
+    changed = any({x['id']: x for x in package[k]} != {x['id']: x for x in seed[k]}
+                  for k in ('concepts', 'questions', 'categories'))
+    attempts_by_id = {a['id']: a for a in data['attempts']}
+    refs = {r[0]: r[1] for r in conn.execute('SELECT id,question_id FROM attempts WHERE question_id IS NOT NULL')
+            if attempts_by_id[r[0]]['concept_id'] not in content_catalog.LEGACY_IDS or
+            r[1] != f"{attempts_by_id[r[0]]['concept_id']}:{attempts_by_id[r[0]]['kind']}:v1"}
+    if changed or refs:
+        data['content_extension'] = {'catalog': package, 'question_refs': refs}
     return data
+
+def _content_ids(data):
+    if 'portable_extension' in data and 'content_extension' not in data:
+        return data['portable_extension']['dependencies']['concepts']
+    package = data.get('content_extension', {}).get('catalog')
+    return content_catalog.views(package)[1] if package else BY_ID
 
 def snapshot(store):
     conn = sqlite3.connect(store.path, timeout=10, isolation_level=None)
@@ -75,7 +93,12 @@ def snapshot(store):
         conn.close()
 
 def counts_of(data):
-    return {**{t: len(data[t]) for t in TABLES}, "settings": len(data["settings"])}
+    out = {**{t: len(data[t]) for t in TABLES}, "settings": len(data["settings"])}
+    if 'portable_extension' in data:
+        out.update({t: len(rows) for t, rows in data['portable_extension']['tables'].items()})
+        for k in ('concepts', 'questions'):
+            out[k] = len(data.get('content_extension', {}).get('catalog', {}).get(k, []))
+    return out
 
 def make_manifest(data):
     return {"format": FORMAT, "format_version": FORMAT_VERSION, "schema_version": SCHEMA_VERSION,
@@ -87,12 +110,13 @@ def _cell(v):
     return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s  # CSV/formula-injection guard
 
 def attempts_csv(data):
+    by_id = _content_ids(data)
     buf = io.StringIO(newline="")
     w = csv.writer(buf, lineterminator="\r\n")
     w.writerow(["id", "concept_id", "title", "kind", "status", "level", "level_label", "origin", "question",
                 "answer", "feedback", "source", "created", "completed"])
     for a in sorted(data["attempts"], key=lambda a: a["created"]):
-        w.writerow([_cell(x) for x in (a["id"], a["concept_id"], BY_ID[a["concept_id"]]["title"], a["kind"], a["status"],
+        w.writerow([_cell(x) for x in (a["id"], a["concept_id"], by_id[a["concept_id"]]["title"], a["kind"], a["status"],
                                        a["level"], LEVELS.get(a["level"], ""), a["origin"], a["question"], a["answer"],
                                        a["feedback"], a["source"], a["created"], a["completed"])])
     return ("﻿" + buf.getvalue()).encode("utf-8")  # BOM so Excel reads Korean text correctly
@@ -101,17 +125,18 @@ def _md(v):
     return re.sub(r"([\\`*_\[\]<>|#~&])", r"\\\1", str(v if v is not None else "").replace("\r", " ").replace("\n", " "))
 
 def summary_md(data, manifest):
+    by_id = _content_ids(data)
     lines = ["# 학습 요약 (Study_Poc 내보내기)", "",
              f"- 내보낸 시각: {_md(manifest['created'])}", f"- 형식: {FORMAT} v{manifest['format_version']} / 스키마 {manifest['schema_version']}",
              "- 이 파일은 읽기용입니다. 가져오기에는 ZIP 또는 JSON 백업만 사용합니다.", "", "## 개념별 현황", "",
              "| 개념 | 분야 | 이해도 | 복습 횟수 | 다음 복습 |", "|---|---|---|---|---|"]
     for c in data["cards"]:
-        l = BY_ID[c["id"]]
+        l = by_id[c["id"]]
         due = Card.from_json(c["fsrs"]).due.isoformat() if c["reviews"] else "-"
         lines.append(f"| {_md(l['title'])} | {_md(l['category'])} | {_md(LEVELS[c['level']] if c['reviews'] else '평가 전')} | {c['reviews']} | {_md(due)} |")
     lines += ["", "## 최근 기록 (최대 100개)", ""]
     for a in sorted(data["attempts"], key=lambda a: a["created"], reverse=True)[:100]:
-        lines.append(f"- {_md(a['created'])} · {_md(BY_ID[a['concept_id']]['title'])} · {a['kind']} · {a['status']}"
+        lines.append(f"- {_md(a['created'])} · {_md(by_id[a['concept_id']]['title'])} · {a['kind']} · {a['status']}"
                      f"{' · ' + LEVELS[a['level']] if a['level'] else ''} · {'추가' if a['origin'] == 'extra' else '기본'}")
         lines.append(f"  - 문제: {_md(a['question'])}")
         if a["answer"] is not None:
@@ -129,10 +154,16 @@ def build_zip(data):
             z.writestr(zipfile.ZipInfo(name, t), blob, zipfile.ZIP_DEFLATED)
     return out.getvalue()
 
-def build(store, fmt):
+def build(store, fmt, scope=None):
     """-> (bytes, filename, content_type). zip/json are importable; csv/md are one-way human exports."""
-    data = snapshot(store)
+    if scope is not None:
+        import portable
+        data = portable.snapshot(store, scope)
+    else:
+        data = snapshot(store)
     stamp = now().strftime("%Y%m%d-%H%M%S")
+    if scope:
+        stamp = scope + '-' + stamp
     if fmt == "zip":
         return build_zip(data), f"study-backup-{stamp}.zip", "application/zip"
     if fmt == "json":
@@ -213,19 +244,31 @@ def parse_archive(raw):
     else:
         raise BackupError("ZIP 또는 JSON 백업 파일이 아닙니다.")
     manifest = check_manifest(manifest)
+    raw_settings = data.get('settings', {}) if isinstance(data, dict) else {}
+    had_review_limit = isinstance(raw_settings, dict) and 'daily_review_limit' in raw_settings
     data = validate_data(data, manifest["schema_version"])
-    if manifest["counts"] != counts_of(data):
+    expected = counts_of(data)
+    if not had_review_limit and 'daily_review_limit' in data.get('settings', {}):
+        expected['settings'] -= 1
+    if manifest["schema_version"] < 3:
+        expected.pop("tutor_notes")  # older apps did not export this table
+    if manifest["counts"] != expected:
         raise BackupError("manifest의 개수와 실제 데이터가 다릅니다.")
-    if manifest["data_sha256"] != hashlib.sha256(canonical(data_raw_for_hash(data, manifest))).hexdigest():
+    hash_data = data_raw_for_hash(data, manifest)
+    if not had_review_limit and 'settings' in hash_data:
+        hash_data = {**hash_data, 'settings': {k: v for k, v in hash_data['settings'].items() if k != 'daily_review_limit'}}
+    if manifest["data_sha256"] != hashlib.sha256(canonical(hash_data)).hexdigest():
         raise BackupError("체크섬이 일치하지 않습니다(파일이 변경되었거나 손상됨).")
     return manifest, data
 
 def data_raw_for_hash(data, manifest):
     """The hash covers the data exactly as exported. For schema 1 archives the normalised (default-filled) rows
     differ from the original, so strip the default-filled fields again before hashing."""
-    if manifest["schema_version"] >= 2:
+    if manifest["schema_version"] >= 3:
         return data
-    d = {k: v for k, v in data.items() if k not in ("extra_sessions", "settings")}
+    if manifest["schema_version"] == 2:
+        return {k: v for k, v in data.items() if k != "tutor_notes"}
+    d = {k: v for k, v in data.items() if k not in ("extra_sessions", "settings", "tutor_notes")}
     d["attempts"] = [{k: v for k, v in a.items() if k not in V1_DEFAULTS} for a in data["attempts"]]
     return d
 
@@ -277,7 +320,8 @@ def _text(v, what, maxlen, nullable=False, minlen=0):
     return v
 
 def _rows(data, table, schema_version):
-    rows = data.get(table, [] if (table == "extra_sessions" and schema_version < 2) else None)
+    older = (table == "extra_sessions" and schema_version < 2) or (table == "tutor_notes" and schema_version < 3)
+    rows = data.get(table, [] if older else None)
     if not isinstance(rows, list):
         raise BackupError(f"{table} 목록이 없습니다.")
     if len(rows) > MAX_ROWS:
@@ -294,17 +338,33 @@ def _exact(row, cols, table, defaults=None):
         raise BackupError(f"{table}: 알 수 없거나 빠진 필드가 있습니다.")
     return {c: row.get(c, defaults.get(c)) for c in cols}
 
-def validate_data(data, schema_version):
+def validate_data(data, schema_version, known_override=None):
+    if isinstance(data, dict) and 'portable_extension' in data:
+        import portable
+        return portable.validate(data, schema_version)
     if not isinstance(data, dict):
         raise BackupError("data 형식이 올바르지 않습니다.")
-    allowed = set(TABLES) | {"settings"}
+    allowed = set(TABLES) | {"settings"} | ({'content_extension'} if schema_version >= 4 else set())
     if set(data) - allowed:
         raise BackupError("data에 알 수 없는 항목이 있습니다.")
     out = {}
+    known = BY_ID if known_override is None else known_override
+    extension = data.get('content_extension')
+    if extension is not None:
+        try:
+            if not isinstance(extension, dict) or set(extension) != {'catalog', 'question_refs'}:
+                raise ValueError('Invalid content extension')
+            content_catalog.validate(extension['catalog'])
+            if not isinstance(extension['question_refs'], dict):
+                raise ValueError('Invalid stable question references')
+            known = content_catalog.views(extension['catalog'])[1]
+        except (ValueError, TypeError, KeyError) as exc:
+            raise BackupError(str(exc)) from exc
+        out['content_extension'] = extension
     seen = set()
     for r in _rows(data, "cards", schema_version):
         r = _exact(r, TABLES["cards"], "cards")
-        if r["id"] not in BY_ID:
+        if r["id"] not in known:
             raise BackupError("cards: 이 앱에 없는 개념입니다.")
         if r["id"] in seen:
             raise BackupError("cards: 중복 ID입니다.")
@@ -322,12 +382,23 @@ def validate_data(data, schema_version):
     out.setdefault("cards", [])
     seen, open_by_concept, attempts = set(), {}, []
     for r in _rows(data, "attempts", schema_version):
-        r = _exact(r, TABLES["attempts"], "attempts", V1_DEFAULTS if schema_version < 2 else None)
+        defaults = dict(V1_DEFAULTS if schema_version < 2 else {})
+        if schema_version < 6:
+            defaults['variant'] = None
+        r = _exact(r, TABLES["attempts"], "attempts", defaults)
+        if r['variant'] is not None:
+            try:
+                import answerpool
+                v = answerpool.validate_snapshot(json.loads(r['variant']))
+                if r['kind'] != 'mcq' or v['concept_id'] != r['concept_id'] or v['prompt'] != r['question']:
+                    raise ValueError('Attempt snapshot mismatch')
+            except (ValueError, KeyError, TypeError) as exc:
+                raise BackupError('Invalid attempt option snapshot') from exc
         _id(r["id"], "attempts.id")
         if r["id"] in seen:
             raise BackupError("attempts: 중복 ID입니다.")
         seen.add(r["id"])
-        if r["concept_id"] not in BY_ID:
+        if r["concept_id"] not in known:
             raise BackupError("attempts: 이 앱에 없는 개념입니다.")
         if r["kind"] not in KINDS or r["status"] not in RANK or r["origin"] not in ("base", "extra") or r["source"] not in SOURCES:
             raise BackupError("attempts: kind/status/origin/source 값이 올바르지 않습니다.")
@@ -358,7 +429,7 @@ def validate_data(data, schema_version):
     for r in _rows(data, "theory_views", schema_version):
         r = _exact(r, TABLES["theory_views"], "theory_views")
         _id(r["id"], "theory_views.id")
-        if r["id"] in seen or r["concept_id"] not in BY_ID:
+        if r["id"] in seen or r["concept_id"] not in known:
             raise BackupError("theory_views: 중복이거나 알 수 없는 개념입니다.")
         seen.add(r["id"])
         if r["attempt_id"] is not None:
@@ -382,17 +453,41 @@ def validate_data(data, schema_version):
         _ts(r["created"], "extra_sessions.created")
         sessions.append(r)
     out["extra_sessions"] = sessions
+    seen, notes = set(), []
+    for r in _rows(data, "tutor_notes", schema_version):
+        r = _exact(r, TABLES["tutor_notes"], "tutor_notes")
+        _id(r["id"], "tutor_notes.id")
+        if r["id"] in seen or r["concept_id"] not in known:
+            raise BackupError("tutor_notes: 중복이거나 알 수 없는 개념입니다.")
+        seen.add(r["id"])
+        _text(r["question"], "tutor_notes.question", 600, minlen=1)
+        _text(r["answer"], "tutor_notes.answer", 4000, minlen=1)
+        _ts(r["created"], "tutor_notes.created")
+        notes.append(r)
+    out["tutor_notes"] = notes
     st = data.get("settings", {} if schema_version < 2 else None)
     if not isinstance(st, dict) or set(st) - set(SETTING_DEFAULTS):
         raise BackupError("settings가 올바르지 않습니다.")
-    settings = dict(SETTING_DEFAULTS) if schema_version < 2 else {}
+    # Archives predating the review control have only daily_new_limit.
+    settings = dict(SETTING_DEFAULTS) if schema_version < 2 else {'daily_review_limit': None}
     for k, v in st.items():
         if k == "daily_new_limit":
-            _int(v, "settings.daily_new_limit", 1, 50)
+            _int(v, "settings.daily_new_limit", 0, 30)
+        if k == 'daily_review_limit' and v is not None:
+            _int(v, 'settings.daily_review_limit', 1, 1000)
         settings[k] = v
     if schema_version >= 2 and set(settings) != set(SETTING_DEFAULTS):
         raise BackupError("settings에 필수 항목이 없습니다.")
     out["settings"] = settings
+    if extension is not None:
+        questions = {q['id']: q for q in extension['catalog']['questions']}
+        attempts_by_id = {a['id']: a for a in attempts}
+        for aid, qid in extension['question_refs'].items():
+            a, q = attempts_by_id.get(aid), questions.get(qid) if isinstance(qid, str) else None
+            if not a or not q or q['concept_id'] != a['concept_id'] or q['kind'] != a['kind'] or (not a.get('variant') and q['prompt'] != a['question']):
+                raise BackupError('Invalid stable question reference')
+            if a.get('variant') and json.loads(a['variant'])['id'] != qid:
+                raise BackupError('Snapshot and stable question reference differ')
     return out
 
 # ---------------------------------------------------------------- merge planning (pure) ------------------------
@@ -451,7 +546,7 @@ def plan_merge(local, inc, policy):
         elif RANK[r["status"]] < RANK[l["status"]]:
             rep["attempts"]["skipped"] += 1  # local copy is further along
         elif RANK[r["status"]] > RANK[l["status"]]:
-            if (l["concept_id"], l["kind"], l["question"]) == (r["concept_id"], r["kind"], r["question"]):
+            if (l["concept_id"], l["kind"], l["question"], l.get('variant')) == (r["concept_id"], r["kind"], r["question"], r.get('variant')):
                 actions.append(("replace", "attempts", r)); rep["attempts"]["updated"] += 1
                 if r["status"] == "graded":
                     open_slot.pop(r["concept_id"], None)
@@ -483,6 +578,17 @@ def plan_merge(local, inc, policy):
             actions.append(("replace", "extra_sessions", r)); conflict("extra_sessions", r["id"], "같은 ID의 세션 내용이 다름", l, r, "백업 값 사용")
         else:
             conflict("extra_sessions", r["id"], "같은 ID의 세션 내용이 다름", l, r, "내 기기 값 유지")
+    ln = {r["id"]: r for r in local["tutor_notes"]}
+    for r in inc["tutor_notes"]:
+        l = ln.get(r["id"])
+        if l is None:
+            actions.append(("insert", "tutor_notes", r)); rep["tutor_notes"]["new"] += 1
+        elif l == r:
+            rep["tutor_notes"]["duplicate"] += 1
+        elif prefer:
+            actions.append(("replace", "tutor_notes", r)); conflict("tutor_notes", r["id"], "같은 ID의 노트 내용이 다름", l, r, "백업 값 사용")
+        else:
+            conflict("tutor_notes", r["id"], "같은 ID의 노트 내용이 다름", l, r, "내 기기 값 유지")
     for k, v in inc["settings"].items():
         l = local["settings"].get(k)
         if l == v:
@@ -497,6 +603,7 @@ def restore_report(local, inc):
     ids = lambda d, t: {r["id"] for r in d[t]}
     return {"replaces": {t: {"local": len(local[t]), "backup": len(inc[t])} for t in TABLES},
             "local_only_attempts_lost": len(ids(local, "attempts") - ids(inc, "attempts")),
+            "local_only_tutor_notes_lost": len(ids(local, "tutor_notes") - ids(inc, "tutor_notes")),
             "local_only_extra_sessions_lost": len(ids(local, "extra_sessions") - ids(inc, "extra_sessions")),
             "settings_replaced": local["settings"] != inc["settings"]}
 
@@ -505,7 +612,12 @@ _PREVIEWS = {}
 
 def preview(store, raw):
     manifest, inc = parse_archive(raw)
+    if 'portable_extension' in inc:
+        import portable
+        return portable.preview(store, manifest, inc)
     local = snapshot(store)
+    with store.connect() as db:
+        legacy_restore_blocked = bool(db.execute('SELECT 1 FROM batches LIMIT 1').fetchone())
     out = {}
     for policy in ("keep_local", "prefer_backup"):
         _, rep, conflicts = plan_merge(local, inc, policy)
@@ -519,6 +631,7 @@ def preview(store, raw):
     return {"preview_id": pid, "expires_in": PREVIEW_TTL,
             "manifest": {k: manifest[k] for k in ("format_version", "schema_version", "created", "counts")},
             "local_counts": counts_of(local), "merge": out, "restore": restore_report(local, inc),
+            "legacy_restore_blocked": legacy_restore_blocked,
             "notes": ["병합은 같은 ID의 기록을 중복 없이 합치고, 충돌은 선택한 정책대로 처리합니다.",
                       "복원은 현재 학습 기록 전체를 백업 내용으로 바꿉니다. 적용 직전에 자동 백업이 만들어집니다."]}
 
@@ -533,13 +646,23 @@ def _auto_backup(store, data, label):
     name = f"{label}-{now().strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}.zip"
     final = store.backup_dir / name
     tmp = store.backup_dir / (name + ".tmp")
-    tmp.write_bytes(build_zip(data))
+    blob = build_zip(data)
+    tmp.write_bytes(blob)
+    # Read the persisted bytes back and validate before allowing any mutation.
+    _, verified = parse_archive(tmp.read_bytes())
+    if verified != data:
+        raise BackupError('Pre-change backup verification failed')
     os.replace(tmp, final)
+    if final.read_bytes() != blob:
+        raise BackupError('Pre-change backup persistence verification failed')
     return name
 
 def apply(store, preview_id, mode, policy="keep_local", confirm=False, _fault=None):
     """Apply a previously previewed archive. One SQLite transaction: any error rolls everything back.
     `_fault(step)` is a test hook used to prove rollback."""
+    if _PREVIEWS.get(preview_id, {}).get('scoped'):
+        import portable
+        return portable.apply(store, preview_id, mode, policy, confirm, _fault)
     if mode not in ("merge", "restore"):
         raise BackupError("모드는 merge 또는 restore여야 합니다.")
     if mode == "restore" and confirm is not True:
@@ -554,25 +677,47 @@ def apply(store, preview_id, mode, policy="keep_local", confirm=False, _fault=No
         conn.execute("BEGIN IMMEDIATE")
         try:
             local = read_snapshot(conn)
-            backup_name = _auto_backup(store, local, "pre-restore" if mode == "restore" else "pre-merge")
+            if mode == 'restore' and conn.execute('SELECT 1 FROM batches LIMIT 1').fetchone():
+                raise BackupError('Legacy archive has no batch state; use merge or a scoped full archive')
+            # Older archive imports must still protect newer local auxiliary records.
+            auxiliary = any(conn.execute('SELECT 1 FROM ' + t + ' LIMIT 1').fetchone()
+                            for t in ('batches', 'usage_log', 'seed_reviews'))
+            if auxiliary:
+                import portable
+                protected = portable.read(conn, 'full')
+            else:
+                protected = local
+            backup_name = _auto_backup(store, protected, "pre-restore" if mode == "restore" else "pre-merge")
             fault("after-backup")
+            if 'content_extension' in inc:
+                package = dict(inc['content_extension']['catalog'])
+                if mode == 'merge' and policy == 'keep_local':
+                    current = content_catalog.snapshot(conn)
+                    for key in ('concepts', 'categories'):
+                        have = {row['id'] for row in current[key]}
+                        package[key] = [row for row in package[key] if row['id'] not in have]
+                package['release'] = 'backup-' + hashlib.sha256(canonical(package)).hexdigest()[:32]
+                package['version'] = 1
+                content_catalog.import_package(conn, package)
             if mode == "restore":
-                for t in ("theory_views", "attempts", "extra_sessions", "cards"):
+                for t in ("theory_views", "attempts", "extra_sessions", "tutor_notes", "cards"):
                     conn.execute(f"DELETE FROM {t}")
                 conn.execute("DELETE FROM settings")
                 fault("after-delete")
-                for t in ("cards", "attempts", "theory_views", "extra_sessions"):
+                for t in ("cards", "attempts", "theory_views", "extra_sessions", "tutor_notes"):
                     for i, r in enumerate(inc[t]):
                         _insert(conn, t, r)
                         if i == 0:
                             fault("mid-insert-" + t)
                 for k, v in inc["settings"].items():
                     conn.execute("INSERT INTO settings(key,value) VALUES (?,?)", (k, json.dumps(v)))
-                for lesson in LESSONS:  # a backup from an older app may lack a concept: seed a fresh card
-                    conn.execute("INSERT OR IGNORE INTO cards(id,fsrs) VALUES (?,?)", (lesson["id"], Card().to_json()))
+                for cid, payload in conn.execute('SELECT id,payload FROM content_concepts').fetchall():
+                    # Pending (unreviewed) seed content stays inert: no study card until it is approved.
+                    if content_catalog.is_active(json.loads(payload)):
+                        conn.execute("INSERT OR IGNORE INTO cards(id,fsrs) VALUES (?,?)", (cid, Card().to_json()))
                 report = restore_report(local, inc)
                 after = read_snapshot(conn)
-                for t in ("attempts", "theory_views", "extra_sessions"):
+                for t in ("attempts", "theory_views", "extra_sessions", "tutor_notes"):
                     if after[t] != sorted(inc[t], key=lambda r: r["id"]):
                         raise RuntimeError(f"복원 검증 실패: {t}")
                 incoming_cards = {r["id"]: r for r in inc["cards"]}
@@ -589,6 +734,23 @@ def apply(store, preview_id, mode, policy="keep_local", confirm=False, _fault=No
                     if n == 0:
                         fault("mid-merge")
                 after = read_snapshot(conn)
+            for aid, qid in inc.get('content_extension', {}).get('question_refs', {}).items():
+                # Only bind the incoming reference when its row actually survived merge policy.
+                q = conn.execute('SELECT payload FROM content_questions WHERE id=?', (qid,)).fetchone()
+                a = conn.execute('SELECT * FROM attempts WHERE id=?', (aid,)).fetchone()
+                payload = json.loads(q[0])
+                local_attempt = next((row for row in local['attempts'] if row['id'] == aid), None)
+                incoming_attempt = next(row for row in inc['attempts'] if row['id'] == aid)
+                selected_incoming = mode == 'restore' or local_attempt is None or (
+                    policy == 'prefer_backup' and a and {k: a[k] for k in TABLES['attempts']} == incoming_attempt)
+                matches = a and (a['concept_id'], a['kind']) == (payload['concept_id'], payload['kind'])
+                if matches and a['variant']:
+                    v = json.loads(a['variant'])
+                    matches = v['id'] == qid and v['prompt'] == a['question']
+                else:
+                    matches = matches and a['question'] == payload['prompt']
+                if selected_incoming and matches:
+                    conn.execute('UPDATE attempts SET question_id=? WHERE id=?', (qid, aid))
             if conn.execute("PRAGMA foreign_key_check").fetchall() or conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise RuntimeError("무결성 검사 실패")
             fault("before-commit")
@@ -599,6 +761,8 @@ def apply(store, preview_id, mode, policy="keep_local", confirm=False, _fault=No
     finally:
         conn.close()
     _PREVIEWS.pop(preview_id, None)
+    with store.connect() as db:
+        store._load_content(db)
     return {"mode": mode, "policy": policy if mode == "merge" else None, "auto_backup": backup_name,
             "result": report, "counts": counts_of(after)}
 

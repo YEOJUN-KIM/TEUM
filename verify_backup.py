@@ -16,7 +16,7 @@ import testguard  # isolation first: must precede server/store imports
 from fastapi.testclient import TestClient
 import backup
 from backup import BackupError
-from store import Store, ROOT
+from store import Store, ROOT, SCHEMA_VERSION
 
 def tearDownModule():
     testguard.assert_real_db_unchanged()
@@ -86,7 +86,7 @@ class RoundTrip(Base):
         self.assertTrue(name.endswith(".zip") and ctype == "application/zip")
         self.assertEqual(set(zipfile.ZipFile(io.BytesIO(blob)).namelist()), set(backup.ZIP_ALLOWED))
         manifest, data = backup.parse_archive(blob)
-        self.assertEqual((manifest["format"], manifest["format_version"], manifest["schema_version"]), ("study-poc-backup", 1, 2))
+        self.assertEqual((manifest["format"], manifest["format_version"], manifest["schema_version"]), ("study-poc-backup", 1, SCHEMA_VERSION))
         self.assertEqual(data["settings"]["daily_new_limit"], 7)
         fresh = self.new_store("fresh")
         p = self.upload(fresh, blob)
@@ -134,7 +134,7 @@ class RoundTrip(Base):
               "attempts": [{k: v for k, v in a.items() if k not in backup.V1_DEFAULTS} for a in data["attempts"]],
               "theory_views": data["theory_views"]}
         m = {"format": backup.FORMAT, "format_version": 1, "schema_version": 1, "created": "2026-01-01T00:00:00+00:00",
-             "counts": {"cards": 5, "attempts": 2, "theory_views": 2, "extra_sessions": 0, "settings": 1},
+             "counts": {"cards": len(data["cards"]), "attempts": 2, "theory_views": 2, "extra_sessions": 0, "settings": 1},
              "data_sha256": hashlib.sha256(backup.canonical(v1)).hexdigest()}
         fresh = self.new_store("fresh")
         p = self.upload(fresh, zip_of([("manifest.json", json.dumps(m)), ("data.json", backup.canonical(v1))]))
@@ -398,7 +398,7 @@ class HttpApi(Base):
             self.assertEqual(r.headers["cache-control"], "no-store")
         self.assertEqual(self.c.get("/api/backup/export", params={"format": "exe"}).status_code, 422)
         info = self.c.get("/api/backup").json()
-        self.assertEqual((info["schema_version"], info["auto_backups"]), (2, []))
+        self.assertEqual((info["schema_version"], info["auto_backups"]), (SCHEMA_VERSION, []))
 
     def test_upload_preview_apply_flow_and_guards(self):
         blob = self.c.get("/api/backup/export").content
