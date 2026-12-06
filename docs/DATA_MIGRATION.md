@@ -12,7 +12,7 @@
 
 ## 업데이트 (ST-09, `update.ps1`)
 
-`.\update.ps1 -Source <새 버전 폴더|.zip> [-DryRun] [-Force] [-SkipDeps]`. 순서: 소스 검증(zip 경로 이탈 거부) → 버전·실행 중 프로세스·로컬 수정 파일 검사(하나라도 문제면 아무것도 바꾸지 않고 거부) → DB를 `data/backups/pre-update-*.sqlite3`로 백업하고 무결성·행 수 검증(실패 시 중단) → 교체될 코드 보관(`data/backups/code-pre-update-*`) → 코드 교체·`pip install`(고정 목록) → `dbtool.py migrate`(스키마 마이그레이션, 행 수 감소 시 실패) → 실패하면 코드 복원(DB는 덮어쓰지 않음; 필요하면 백업 파일에서 직접 복원). 소스의 `data/`는 무시되며, 새 버전에서 삭제된 파일은 자동 삭제하지 않습니다.
+`.\update.cmd -Source <새 버전 폴더|.zip> [-DryRun] [-Force] [-SkipDeps]`. 순서: 소스 검증(zip 경로 이탈 거부) → 버전·실행 중 프로세스·로컬 수정 파일 검사(하나라도 문제면 아무것도 바꾸지 않고 거부) → DB를 `data/backups/pre-update-*.sqlite3`로 백업하고 무결성·행 수 검증(실패 시 중단) → 교체될 코드 보관(`data/backups/code-pre-update-*`) → 코드 교체·`pip install`(고정 목록) → `dbtool.py migrate`(스키마 마이그레이션, 행 수 감소 시 실패) → 실패하면 코드 복원(DB는 덮어쓰지 않음; 필요하면 백업 파일에서 직접 복원). 소스의 `data/`는 무시되며, 새 버전에서 삭제된 파일은 자동 삭제하지 않습니다.
 
 ## 수동 백업 (앱 없이 직접)
 

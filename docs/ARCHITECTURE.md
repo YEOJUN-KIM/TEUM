@@ -16,7 +16,10 @@
 | `verify_dictionary.py` | 사전 테스트 9개(DB 미사용). |
 | `verify_extra.py` | 추가 학습 테스트 9개(임시 DB 전용). |
 | `verify_backup.py` | 백업 테스트 16개(임시 DB, 악성 아카이브·롤백·HTTP 포함). |
-| `start.ps1` | `.venv`의 Python으로 `server.py` 실행. |
+| `scripts/start.ps1` | 원클릭 런처(루트 `start.cmd`가 호출): 폴더+포트 뮤텍스, 포트 소유자 검증(이 폴더의 `app\server.py` 명령줄만 인정), `/api/health` 준비 확인 후 브라우저 열기, 중복 시작 방지, Q/Ctrl+C 정상 종료. 메시지는 `scripts/start.messages.ko.txt`. |
+| `scripts/finalize-layout.ps1` | 구 루트 복사본을 SHA-256 검증 후 `data/backups/legacy-root-layout-*`로 이동(삭제 없음, `moved-manifest.json` 기록). |
+
+> 2026-12-06 폴더 재구성: 위 표의 `*.py` 중 서버·저장소·콘텐츠 모듈은 `app/`, `verify*.py`·`e2e_*`·픽스처는 `tests/`, `dbtool`·`catalogtool`·`bench_siwc`와 시드 빌드 스크립트는 `tools/`, PowerShell은 `scripts/`에 있습니다(README "폴더 구조").
 
 ## 저장소
 
