@@ -1,0 +1,837 @@
+{
+ "schema": "study-mcq-quality/v1",
+ "basis": {
+  "file": "app/seeds/catalog.v3.json",
+  "release": "developer-foundations-109",
+  "version": 1,
+  "sha256": "e195811234540860a8f5b0f29f02b573547d9b74b30a085f872d83704ece45c8"
+ },
+ "status": "proposal_only: not imported, not approved; no factual_review status is changed by this file",
+ "review": {
+  "reviewer": "claude-sonnet-5-5 direct text review (single reviewer, no independent second review)",
+  "reviewed_on": "2026-12-07",
+  "scope": "All 109 MCQ prompts/options/explanations read in full; for theory only summary and caution (and lesson note) were read, purpose/usage/example/easy were not individually reviewed; option lengths, single-correct-answer semantics, terminology and misconceptions checked from the text.",
+  "external_sources_checked": 0,
+  "note": "No external source or URL was fetched; factual statements rely on direct reading and general domain knowledge. Source verification fields are untouched."
+ },
+ "contract": [
+  "question_id, concept_id, kind, rubric, correct index and answer meaning are unchanged (prompt only for the six items above)",
+  "only options (same count, same correct position) and explanation may change; for the six engine/language-dependent items (#15 sql-select, #17 foreign-key, #18 query-plan, #20 mvcc, #21 transaction-isolation, #60 mutex) the prompt may additionally state the engine/language/constraint premise, still as a new pending revision that needs the same human review and activation gate",
+  "application is a separate, explicitly approved step: existing learner DBs never receive it from the seed"
+ ],
+ "changes": [
+  {
+   "question_id": "transaction:mcq:v1",
+   "concept_id": "transaction",
+   "base_sha256": "04bae419430405570142a7891f1424ffe1588885f99aa0901010a505c7652c67",
+   "options": [
+    "출금과 입금을 하나의 트랜잭션으로 묶는다",
+    "자주 조회하는 계좌 정보를 캐시에 저장한다",
+    "계좌 테이블의 인덱스를 모두 삭제해 둔다",
+    "화면에서 잔액을 확인한 뒤에만 출금을 요청한다"
+   ],
+   "explanation": "출금과 입금을 한 트랜잭션으로 묶으면 둘 다 반영되거나 둘 다 취소되는 원자성이 보장됩니다. 캐시, 인덱스 삭제, 화면 확인은 두 변경을 함께 성공·취소시키지 못합니다. 트랜잭션이 모든 동시성 문제를 자동으로 해결하는 것은 아니므로 격리 수준과 락은 따로 정해야 합니다.",
+   "reason": "options: 정답 길이 22자 vs 오답 최대 17자 → 22자 vs 25자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 55자 → 151자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "http:mcq:v1",
+   "concept_id": "http",
+   "base_sha256": "ef13e59aab44f1a5e2f3cfed1bab2764e76168610735fc6fbecb0079dab04a48",
+   "options": [
+    "응답이 올 때까지 같은 결제 요청을 계속 반복해서 보낸다",
+    "같은 작업의 멱등 키를 재사용하고 서버가 중복을 처리한다",
+    "재시도마다 새 주문번호를 만들어 결제를 다시 요청한다",
+    "타임아웃을 길게 늘리면 중복이 사라진다고 가정한다"
+   ],
+   "reason": "options: 정답 길이 31자 vs 오답 최대 18자 → 31자 vs 31자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "index:mcq:v1",
+   "concept_id": "index",
+   "base_sha256": "2d103042ab88a434fb4ce372feb736ce5bc81a8ab8c69df4befb836009d8bb55",
+   "options": [
+    "응답 JSON 크기만 커지고 다른 비용은 없다",
+    "인덱스가 있으면 조회는 항상 더 느려진다",
+    "쓰기 유지 비용과 저장 공간이 늘 수 있다",
+    "인덱스가 있는 테이블에서는 트랜잭션을 쓸 수 없다"
+   ],
+   "explanation": "인덱스는 읽기를 빠르게 하는 대신 INSERT·UPDATE·DELETE 때마다 함께 갱신되어야 하고 저장 공간도 차지합니다. 쿼리 패턴과 선택도, 실행 계획을 확인해 읽기 이득과 쓰기 비용을 비교합니다. 인덱스가 조회를 항상 느리게 하거나 트랜잭션을 막지는 않습니다.",
+   "reason": "options: 정답 길이 23자 vs 오답 최대 14자 → 23자 vs 27자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 44자 → 149자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "react-state:mcq:v1",
+   "concept_id": "react-state",
+   "base_sha256": "bc29d203758f7354caf48eb158326615aad5742b6bdf51978d7cf0c9f9be6b3f",
+   "options": [
+    "let count 같은 지역 변수에 값을 더해 둔다",
+    "document.querySelector로 화면 숫자를 직접 고친다",
+    "count++처럼 state 값을 직접 수정한다",
+    "setCount(prev => prev + 1)을 사용한다"
+   ],
+   "explanation": "함수형 갱신은 React가 큐에 쌓인 직전 상태를 넘겨 주므로 같은 렌더에서 여러 번 호출해도 정확히 누적됩니다. 지역 변수, DOM 직접 수정, state 직접 변경은 React에 변경을 알리지 못해 화면이 갱신되지 않거나 값이 어긋납니다.",
+   "reason": "options: 정답 길이 32자 vs 오답 최대 16자 → 32자 vs 37자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 54자 → 135자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "data-leakage:mcq:v1",
+   "concept_id": "data-leakage",
+   "base_sha256": "89d32dc52c0aa5c4c27ef3c30254ecb193cf39e7b7c90bc46476e61f50abc715",
+   "explanation": "분할 후 훈련 집합으로만 전처리(스케일러 등)를 적합하고 검증·테스트에는 변환만 적용해야 평가 점수가 부풀려지지 않습니다. 전체 데이터로 먼저 적합하거나 정답을 입력에 넣으면 예측 시점에 모르는 정보가 새어 들어갑니다. 시계열이면 미래 정보와 시간 순서도 확인합니다.",
+   "reason": "explanation: 51자 → 149자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "normalization:mcq:v1",
+   "concept_id": "normalization",
+   "base_sha256": "5abcf1ff7a127ea591442c5900ebf7ec4ce8bd9857a89e69259ac71cbfd5c21d",
+   "options": [
+    "조회를 빠르게 하려고 모든 인덱스를 삭제한다",
+    "고객 테이블을 분리하고 주문은 고객 ID로 참조한다",
+    "주문 행마다 고객 주소를 더 많이 복사해 둔다",
+    "주소 컬럼을 하나의 JSON 문자열로 합쳐 저장한다"
+   ],
+   "reason": "options: 정답 길이 28자 vs 오답 최대 20자 → 28자 vs 28자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "n-plus-one:mcq:v1",
+   "concept_id": "n-plus-one",
+   "base_sha256": "f573f9d2d9e0fef9ae48a9277a423e80069f6ca1a15c38cc1d605a93d837c459",
+   "options": [
+    "화면에 보여 주는 게시글 수를 100개로 고정해 둔다",
+    "각 쿼리 사이에 sleep을 넣어 DB 부하를 분산시킨다",
+    "서버 메모리를 늘려 쿼리 한 건의 처리 속도를 높인다",
+    "JOIN이나 IN 조건으로 작성자를 한 번에 가져온다"
+   ],
+   "explanation": "연관 데이터를 JOIN, 일괄 조회(IN), eager loading으로 묶어 가져오면 쿼리 수가 101번에서 1~2번으로 줄어듭니다. 게시글 수 제한, sleep, 메모리 증설은 왕복 횟수를 줄이지 못하는 우회책입니다.",
+   "reason": "options: 정답 길이 29자 vs 오답 최대 17자 → 29자 vs 31자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 64자 → 123자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "cors:mcq:v1",
+   "concept_id": "cors",
+   "base_sha256": "919c13812197bb0ce99ef79d399a01d9bf253caba358958d24517073c03f0d1a",
+   "options": [
+    "API 호출 프로토콜을 HTTP에서 FTP로 바꿔서 우회한다",
+    "프런트엔드 코드에서 발생한 CORS 오류를 catch로 무시하고 그냥 넘어간다",
+    "서버가 Access-Control-Allow-Origin으로 출처를 허용한다",
+    "모든 사용자에게 브라우저의 보안 기능을 끄고 접속하라고 안내한다"
+   ],
+   "reason": "options: 정답 길이 52자 vs 오답 최대 31자 → 42자 vs 43자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "event-loop:mcq:v1",
+   "concept_id": "event-loop",
+   "base_sha256": "75d777e8ca7480008882736902817fc7d199c15d922d1477866df788188b9f4e",
+   "options": [
+    "호출 스택이 길게 점유되어 이벤트 루프가 다른 작업을 못 한다",
+    "CSS 파일이 너무 많아 스타일 계산이 한꺼번에 몰린다",
+    "브라우저가 외부 인터넷 연결을 일시적으로 차단해 버린다",
+    "서버 DB의 테이블이 잠겨 응답이 올 때까지 계속 기다리고 있다"
+   ],
+   "reason": "options: 정답 길이 38자 vs 오답 최대 15자 → 34자 vs 35자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "sql-injection:mcq:v1",
+   "concept_id": "sql-injection",
+   "base_sha256": "1876647423d4181612481ca1e89512789d2cd579f96ef0627fcc0629c104d7a6",
+   "options": [
+    "입력에서 따옴표 문자만 골라 제거한 뒤 쿼리를 이어 붙인다",
+    "매개변수화된 쿼리(prepared statement)를 사용한다",
+    "회원 비밀번호를 더 길고 복잡하게 요구하도록 정책을 바꾼다",
+    "발생한 SQL 오류 메시지를 화면에 자세히 보여 주어 원인을 빨리 찾게 한다"
+   ],
+   "reason": "options: 정답 길이 35자 vs 오답 최대 21자 → 35자 vs 42자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "password-hashing:mcq:v1",
+   "concept_id": "password-hashing",
+   "base_sha256": "500e4597db132f4b422d7b93f0d16db92f4ea6fac7ee0f6999f79f16f566e5a2",
+   "options": [
+    "모든 사용자에게 같은 빠른 해시 하나를 똑같이 적용해 저장한다",
+    "Base64로 인코딩해서 저장해 두고 필요할 때 다시 복원한다",
+    "평문으로 저장해 두었다가 비밀번호 복구 메일에 그대로 넣어 보낸다",
+    "사용자별 솔트와 bcrypt·Argon2 같은 느린 해시를 쓴다"
+   ],
+   "reason": "options: 정답 길이 37자 vs 오답 최대 27자 → 35자 vs 36자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "dns:mcq:v1",
+   "concept_id": "dns",
+   "base_sha256": "6ee29908559a8d0aa51b855fe62669ee8e32a774cf6b47f212fffa0f4936dd75",
+   "options": [
+    "이전 응답이 TTL이 끝날 때까지 캐시되어서",
+    "요청에 쓰는 HTTP 메서드가 서로 달라서",
+    "DNS 레코드로는 서버 IP를 바꿀 수 없어서",
+    "일부 브라우저가 해당 도메인을 지원하지 않아서"
+   ],
+   "reason": "options: 정답 길이 24자 vs 오답 최대 19자 → 24자 vs 25자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "hash-table:mcq:v1",
+   "concept_id": "hash-table",
+   "base_sha256": "ebef6cb05846864062eb235f40e0282b211071ac307017bc910882173521885d",
+   "options": [
+    "평균적으로 상수 시간에 조회할 수 있어서",
+    "서로 다른 키가 충돌하는 일이 절대 생기지 않아서",
+    "저장한 데이터가 메모리를 거의 차지하지 않아서",
+    "키를 항상 정렬된 순서로 꺼낼 수 있어서"
+   ],
+   "reason": "options: 정답 길이 22자 vs 오답 최대 15자 → 22자 vs 27자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "git-branch:mcq:v1",
+   "concept_id": "git-branch",
+   "base_sha256": "9411fabb2297c01ac551f9e534e92775d035a23e73ccf8636b26c7fb01f0f944",
+   "options": [
+    "커밋하지 않고 파일만 직접 주고받는다",
+    "main에서 바로 작업하고 문제가 생기면 고친다",
+    "기능 브랜치를 만들어 작업한 뒤 병합한다",
+    "저장소 전체를 복사해 파일을 수동으로 합친다"
+   ],
+   "reason": "options: 정답 길이 22자 vs 오답 최대 19자 → 22자 vs 26자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "sql-select:mcq:v1",
+   "concept_id": "sql-select",
+   "base_sha256": "35948f226df90531658822b1cff6db6c0aeeb658e9ba3648090a10d05e66bee8",
+   "prompt": "PostgreSQL·MySQL·SQLite처럼 LIMIT를 쓰는 SQL에서, products 테이블의 가격이 높은 순으로 상위 5개 상품 이름만 얻으려는 질의로 가장 알맞은 것은?",
+   "options": [
+    "SELECT name FROM products ORDER BY price DESC LIMIT 5;",
+    "SELECT name, price FROM products WHERE price > 5 LIMIT 5;",
+    "SELECT name FROM products GROUP BY price LIMIT 5;",
+    "SELECT name FROM products LIMIT 5 ORDER BY price;"
+   ],
+   "explanation": "필요한 열(name)만 고르고 ORDER BY price DESC로 정렬한 뒤 LIMIT 5로 자릅니다. price>5 조건은 상위 N개와 무관하고, GROUP BY는 정렬이 아니라 그룹화이며, LIMIT를 ORDER BY보다 앞에 쓰면 절 순서가 문법상 틀립니다. SQL Server는 LIMIT 대신 TOP이나 OFFSET FETCH를 씁니다.",
+   "reason": "options: 정답 길이 54자 vs 오답 최대 49자 → 54자 vs 57자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "sql-aggregation:mcq:v1",
+   "concept_id": "sql-aggregation",
+   "base_sha256": "31527d20af73e89eb90fd8c17ce19fb6d19c021767faf6f21f66058330eef2e4",
+   "options": [
+    "GROUP BY customer_id WHERE COUNT(*) >= 10",
+    "GROUP BY 앞쪽에 ORDER BY COUNT(*) 를 두고 LIMIT 10 을 붙인다",
+    "GROUP BY customer_id HAVING COUNT(*) >= 10",
+    "SELECT COUNT(*) >= 10 만 쓰고 GROUP BY 는 생략한다"
+   ],
+   "reason": "options: 정답 길이 42자 vs 오답 최대 20자 → 42자 vs 50자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "foreign-key:mcq:v1",
+   "concept_id": "foreign-key",
+   "base_sha256": "1f3ece9aac571cdb4acb28170773c1c19c3254c149cb4e9717fed45c6d5c54fe",
+   "prompt": "외래 키 검사가 켜져 있고 즉시 검사하도록 선언된 상태(예: SQLite는 PRAGMA foreign_keys=ON)에서, orders.customer_id에 외래 키가 걸려 있을 때 DB가 거부하는 작업은?",
+   "options": [
+    "주문 목록을 customer_id로 조회하는 SELECT 문",
+    "같은 고객의 주문을 연달아 두 건 추가하는 INSERT",
+    "이미 있는 주문의 금액만 바꿔 저장하는 UPDATE 문",
+    "없는 customer_id로 주문을 추가하는 INSERT"
+   ],
+   "explanation": "외래 키 검사가 켜져 있고 즉시 검사 제약이면, 참조 대상 부모 행이 없는 값의 자식 행 INSERT는 그 문장에서 거부됩니다. 같은 고객의 여러 주문이나 금액 수정, 조회는 제약과 무관합니다. SQLite는 기본으로 검사가 꺼져 있어 없는 부모로도 INSERT가 성공하고, 지연(DEFERRABLE INITIALLY DEFERRED) 제약은 COMMIT 시점에 검사됩니다.",
+   "reason": "options: 정답 길이 26자 vs 오답 최대 16자 → 31자 vs 33자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "query-plan:mcq:v1",
+   "concept_id": "query-plan",
+   "base_sha256": "7a0fcbca1b43f94bdb9256a94e37afd8dd9fcdcb2d98297973f3d0d2a714d5ea",
+   "prompt": "PostgreSQL에서 UPDATE 문에 EXPLAIN ANALYZE를 그대로 실행할 때 알아야 할 점은?",
+   "options": [
+    "계획만 보여 주고 데이터는 전혀 바뀌지 않는다",
+    "질의를 실제로 실행하므로 데이터가 변경될 수 있다",
+    "읽기 전용 트랜잭션 안에서만 동작한다",
+    "실행 계획을 보고 필요한 인덱스를 자동으로 만들어 준다"
+   ],
+   "explanation": "PostgreSQL 문서에 따라 ANALYZE는 문장을 계획만 하지 않고 실제로 실행하므로 UPDATE의 변경이 그대로 일어납니다. 변경을 남기고 싶지 않으면 BEGIN으로 감싼 뒤 ROLLBACK합니다. EXPLAIN ANALYZE는 SQL 표준이 아니며 엔진마다 대상 문장이 다릅니다(예: MySQL 8.4는 SELECT와 다중 테이블 UPDATE/DELETE 등으로 제한).",
+   "reason": "options: 정답 길이 27자 vs 오답 최대 22자 → 27자 vs 30자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "composite-index:mcq:v1",
+   "concept_id": "composite-index",
+   "base_sha256": "3b5765c313415e34910e514459107a1686d02f68717cd69e822880c5d534d21f",
+   "options": [
+    "WHERE created_at > '2026-01-01' 조건만 있고 user_id 는 없는 질의",
+    "WHERE LOWER(user_id) = 7 처럼 열에 함수를 씌운 질의",
+    "user_id 조건 없이 ORDER BY created_at 만 있는 전체 정렬 질의",
+    "WHERE user_id = 7 AND created_at > '2026-01-01' 질의"
+   ],
+   "reason": "options: 정답 길이 47자 vs 오답 최대 39자 → 50자 vs 54자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "mvcc:mcq:v1",
+   "concept_id": "mvcc",
+   "base_sha256": "ac78cc53e3d99ab215e0a381a9ea318269d7ce2a55bf9ab0081c552244322d0c",
+   "prompt": "PostgreSQL처럼 MVCC를 쓰는 DB에서, 잠금 없는 일반 SELECT와 행 단위 쓰기(UPDATE 등)의 관계로 알맞은 것은?",
+   "options": [
+    "읽기는 스냅샷의 이전 버전을 읽어 쓰기를 막지 않는다",
+    "읽기는 항상 진행 중인 쓰기가 끝날 때까지 먼저 대기한다",
+    "같은 행을 쓰는 트랜잭션끼리도 절대 충돌하지 않는다",
+    "커밋되지 않은 다른 트랜잭션의 변경도 항상 그대로 읽는다"
+   ],
+   "explanation": "MVCC에서 일반 읽기는 자기 스냅샷에서 보이는 버전을 읽으므로 쓰는 쪽과 서로 막지 않습니다. 보기의 이전 버전은 항상 과거 버전이라는 뜻이 아니라 그 스냅샷에 보이는 버전을 뜻합니다. FOR UPDATE 같은 잠금 읽기나 테이블 DDL 잠금은 별개이고, 같은 행을 동시에 쓰면 여전히 대기나 충돌이 생깁니다.",
+   "reason": "options: 정답 길이 36자 vs 오답 최대 22자 → 29자 vs 31자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "transaction-isolation:mcq:v1",
+   "concept_id": "transaction-isolation",
+   "base_sha256": "37976c6e37bd8eb918586e58a267184fed9f4addb2161f76db6ab7dadc66021e",
+   "prompt": "PostgreSQL에서 격리 수준을 SERIALIZABLE로 높일 때 애플리케이션이 준비해야 하는 것은?",
+   "options": [
+    "충돌을 피하려고 모든 인덱스를 미리 삭제해 둔다",
+    "직렬화 실패로 중단된 트랜잭션을 재시도하는 로직",
+    "DB가 잡은 락을 애플리케이션이 직접 해제하는 코드",
+    "트랜잭션을 쓰지 않고 쿼리를 개별 실행하도록 바꾼다"
+   ],
+   "explanation": "PostgreSQL 문서는 SERIALIZABLE 사용 시 직렬화 실패로 트랜잭션이 중단될 수 있으므로 애플리케이션이 트랜잭션 전체를 다시 시도할 준비를 해야 한다고 설명합니다. 인덱스 삭제나 트랜잭션 중단은 해결책이 아닙니다. 다른 DB 엔진은 구현과 오류 처리 방식이 다를 수 있습니다.",
+   "reason": "options: 정답 길이 26자 vs 오답 최대 13자 → 26자 vs 28자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "api-versioning:mcq:v1",
+   "concept_id": "api-versioning",
+   "base_sha256": "66456eb889bc5a448e37cc5beb18db74d2be9bcc2f9e8c4d4fe638f786d2e6b9",
+   "options": [
+    "기존 응답은 그대로 두고 선택적인 새 필드를 하나 추가한다",
+    "문서에 잘못 적힌 필드 설명과 오타를 바로잡아 수정한다",
+    "기존 동작은 그대로 두고 새 엔드포인트를 추가해 기능을 늘린다",
+    "기존 필드 price의 타입을 숫자에서 문자열로 바꾼다"
+   ],
+   "reason": "options: 정답 길이 29자 vs 오답 최대 15자 → 30자 vs 34자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "api-authentication:mcq:v1",
+   "concept_id": "api-authentication",
+   "base_sha256": "9bd6ad627c3fa838f00dc199b3a4e2ae2db91c91c3bade9c45b1f53fbec29ece",
+   "options": [
+    "URL 쿼리 문자열에 토큰을 붙여 링크처럼 전달한다",
+    "Authorization 헤더에 담아 HTTPS로 전송한다",
+    "응답 본문에 토큰을 넣어 누구나 볼 수 있게 그대로 노출한다",
+    "HTML 주석에 토큰을 적어 두고 필요할 때 참조한다"
+   ],
+   "reason": "options: 정답 길이 26자 vs 오답 최대 14자 → 32자 vs 33자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "api-idempotency-key:mcq:v1",
+   "concept_id": "api-idempotency-key",
+   "base_sha256": "2337e1ebb6282e79b5bcde8bbf2dfa4746d6bbe9145999689bf64070ea8c4533",
+   "options": [
+    "재시도할 때마다 새 키를 만들어서 요청에 담아 보낸다",
+    "결제 요청을 GET 방식으로 바꿔 브라우저가 반복 호출하게 한다",
+    "같은 멱등성 키로 재요청하고 서버가 첫 결과를 돌려 준다",
+    "타임아웃이 나면 결제 서버 프로세스를 재시작해 상태를 비운다"
+   ],
+   "reason": "options: 정답 길이 30자 vs 오답 최대 15자 → 31자 vs 35자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "dom:mcq:v1",
+   "concept_id": "dom",
+   "base_sha256": "d09149ee371379c5bf4065023da70579d223f47f6bbe9223be5254a2adff713d",
+   "options": [
+    "HTML 파일을 압축해 저장해 둔 바이너리 형식의 파일이다",
+    "브라우저가 문서를 노드 트리 객체로 표현해 스크립트가 조작하게 한다",
+    "스타일 규칙만 따로 모아 담아 두는 별도의 CSS 파일이다",
+    "서버 안에서만 동작하며 HTML 문서를 저장해 두는 데이터베이스이다"
+   ],
+   "reason": "options: 정답 길이 41자 vs 오답 최대 22자 → 37자 vs 37자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "async-await:mcq:v1",
+   "concept_id": "async-await",
+   "base_sha256": "a2890008cd23bbcd0a82f3d733bfeff1deb37a8ae48944b6ac21f6979a54a544",
+   "options": [
+    "const a = await f1(); const b = await f2(); return [a,b];",
+    "const a = await f1().then(() => f2());",
+    "const [a,b]=await Promise.all([f1(), f2()]);",
+    "setTimeout(f2, 0)으로 f2를 나중에 실행되게 한다"
+   ],
+   "reason": "options: 정답 길이 44자 vs 오답 최대 39자 → 44자 vs 57자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "react-props:mcq:v1",
+   "concept_id": "react-props",
+   "base_sha256": "be8066d6e047f3dded0c9719e8974edadbabb86a5f04f7813b2a88f6f4e0fbc7",
+   "options": [
+    "자식이 직접 수정해서 부모의 값을 바꿀 수 있다",
+    "props가 바뀌어도 자식은 다시 렌더링되지 않는다",
+    "props로는 문자열 값만 전달할 수 있다",
+    "읽기 전용이며 변경하려면 부모가 준 함수를 호출한다"
+   ],
+   "reason": "options: 정답 길이 31자 vs 오답 최대 24자 → 28자 vs 28자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "react-effects:mcq:v1",
+   "concept_id": "react-effects",
+   "base_sha256": "7f6a58c1b5dafbac35edb3c440835eaf3817d645d18018c5af61f5cb80330a21",
+   "options": [
+    "cleanup 함수에서 clearInterval을 호출한다",
+    "컴포넌트가 사라지면 타이머도 알아서 멈추므로 별도 처리가 필요 없다",
+    "의존성 배열을 항상 빈 배열로만 두면 충분하다고 본다",
+    "렌더링 함수 본문에서 바로 타이머를 시작해 두면 된다"
+   ],
+   "reason": "options: 정답 길이 32자 vs 오답 최대 16자 → 32자 vs 37자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "browser-storage:mcq:v1",
+   "concept_id": "browser-storage",
+   "base_sha256": "73e6b442e1aafd447044dae78df14fb72355b2276181d4fa3874d6355a99f100",
+   "options": [
+    "Secure 속성만 설정한다",
+    "HttpOnly 속성을 설정한다",
+    "SameSite=None 속성을 설정한다",
+    "Max-Age 속성을 설정한다"
+   ],
+   "explanation": "HttpOnly 쿠키는 document.cookie 같은 JavaScript에서 읽을 수 없어 XSS로 세션 값이 탈취되는 위험을 줄입니다. Secure는 HTTPS에서만 전송하게 하고, Path는 적용 경로를, Max-Age는 수명을 정하므로 스크립트 접근과는 목적이 다릅니다.",
+   "reason": "options: 정답 길이 8자 vs 오답 최대 7자 → 17자 vs 22자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 89자 → 156자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "train-test-split:mcq:v1",
+   "concept_id": "train-test-split",
+   "base_sha256": "56fe4866af76668343e9d3c258dd1f18d833a4fe4528e3be0a406d1ef87fa1e7",
+   "options": [
+    "모델을 바꿀 때마다 테스트 성능을 보고 최고를 고른다",
+    "테스트 데이터도 훈련 데이터에 포함해 함께 학습한다",
+    "모든 설정을 정한 뒤 마지막에 최종 성능을 한 번 확인한다",
+    "테스트 세트를 검증 세트와 똑같은 목적으로 계속 반복해서 사용한다"
+   ],
+   "reason": "options: 정답 길이 33자 vs 오답 최대 29자 → 32자 vs 36자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "feature-scaling:mcq:v1",
+   "concept_id": "feature-scaling",
+   "base_sha256": "98edc2a293252a31fc7c073465f4fd51314ac760859594dc431a8717acbf4d1e",
+   "options": [
+    "전체 데이터에서 평균과 표준편차를 구해 모든 세트를 변환한다",
+    "테스트 세트의 평균과 표준편차로 스케일러를 맞춘 뒤 적용한다",
+    "훈련·검증·테스트 세트에 각각 따로 스케일러를 맞춘다",
+    "훈련 세트로 fit하고 같은 변환을 검증·테스트에 적용한다"
+   ],
+   "reason": "options: 정답 길이 32자 vs 오답 최대 15자 → 32자 vs 33자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "linear-regression:mcq:v1",
+   "concept_id": "linear-regression",
+   "base_sha256": "7c407eaafdcd8f0779dd9a31707ba853d0958b3af3b34c8a5d58e9c1a99e67f9",
+   "options": [
+    "예측과 실제 값의 오차 제곱 평균",
+    "분류 결과가 맞은 비율인 정확도",
+    "클래스 확률 분포의 크로스 엔트로피 값",
+    "모델에 입력되는 특성의 전체 개수"
+   ],
+   "reason": "options: 정답 길이 16자 vs 오답 최대 12자 → 18자 vs 21자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "logistic-regression:mcq:v1",
+   "concept_id": "logistic-regression",
+   "base_sha256": "a4352713ef2a524c0358cb4903b2ec03ae605ae1c2d90b2c4b558eea94a9ede7",
+   "options": [
+    "연속값을 예측하는 회귀 전용 모델로 확률은 내지 않는다",
+    "선형 결합을 시그모이드로 바꿔 확률을 내는 분류 모델이다",
+    "데이터를 비슷한 것끼리 묶어 군집을 찾는 비지도 학습 알고리즘이다",
+    "조건 분기를 반복해 예측하는 결정 트리의 한 종류이다"
+   ],
+   "reason": "options: 정답 길이 34자 vs 오답 최대 17자 → 31자 vs 36자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "classification-metrics:mcq:v1",
+   "concept_id": "classification-metrics",
+   "base_sha256": "c744e5ed5969f63738df08a47199944dfe3a052c57af1e341d3dea3bbb82d85a",
+   "explanation": "재현율은 실제 양성 중 모델이 찾아낸 비율이므로 70/100=0.7입니다. 70/140=0.5는 예측 양성 중 맞은 비율인 정밀도이므로 재현율과 구분해야 합니다.",
+   "reason": "explanation: 53자 → 90자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "authentication:mcq:v1",
+   "concept_id": "authentication",
+   "base_sha256": "a3a473dabed0f246d66e8dc6a135510490393fd4fffed9211de39da409044518",
+   "explanation": "인증은 요청자가 주장하는 신원이 맞는지 확인하는 단계입니다. 어떤 작업을 해도 되는지는 인증 뒤에 인가가 판단하며, 암호화 알고리즘이나 서버 처리 속도는 인증의 정의가 아닙니다.",
+   "reason": "explanation: 37자 → 99자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "authorization:mcq:v1",
+   "concept_id": "authorization",
+   "base_sha256": "3339205f8ab0f2c10db663edc66936297ff0d6b8bdb0d2c6db48e384219fc166",
+   "options": [
+    "서버에서 요청자가 그 주문의 소유자인지 매번 검사한다",
+    "주문 ID를 더 길고 예측하기 어려운 값으로 바꾼다",
+    "화면에서 다른 사람 주문의 링크를 보이지 않게 한다",
+    "모든 요청에 HTTPS를 적용해 전송 구간을 보호한다"
+   ],
+   "explanation": "객체 수준 인가 검사가 서버에 없으면 URL의 주문 ID만 바꿔도 다른 사용자의 주문을 볼 수 있습니다. ID를 길게 만들거나 링크를 숨기는 것은 접근을 막지 못하고, HTTPS는 전송 구간만 보호할 뿐 접근 권한을 판단하지 않습니다.",
+   "reason": "options: 정답 길이 30자 vs 오답 최대 15자 → 29자 vs 29자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 75자 → 131자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "least-privilege:mcq:v1",
+   "concept_id": "least-privilege",
+   "base_sha256": "aafdc0691b485adfe7ed12d37b2da4f4b4f08dfc8e49960cc758d0144ce6a36f",
+   "explanation": "업무에 필요한 최소한의 권한(예: 보고서 서비스에는 읽기 전용)만 주면 계정이 탈취되거나 실수가 나도 피해 범위가 줄어듭니다. 공유 관리자 계정, 과도한 쓰기 권한, 검토 없는 권한 유지는 모두 피해 범위를 키웁니다.",
+   "reason": "explanation: 38자 → 121자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "csrf:mcq:v1",
+   "concept_id": "csrf",
+   "base_sha256": "3a3902eff9fd8a573386ee4259c5aee39fa0193ae6f14aa2f714cf1582dba1a9",
+   "options": [
+    "서버가 검증하는 CSRF 토큰을 폼에 포함한다",
+    "쿠키에 SameSite 속성을 설정한다",
+    "상태 변경 요청의 Origin 헤더를 확인한다",
+    "GET 요청으로도 상태 변경을 허용한다"
+   ],
+   "reason": "options: 정답 길이 18자 vs 오답 최대 16자 → 21자 vs 25자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "session-security:mcq:v1",
+   "concept_id": "session-security",
+   "base_sha256": "b57399326e17c75923166f17ddd8d66cb772e80903cea3daefb80f0e50f7ae73",
+   "options": [
+    "로그인에 성공하면 세션 ID를 새로 발급한다",
+    "세션 ID를 URL에 넣어 링크로 전달한다",
+    "세션 만료 시간을 없애 계속 로그인되게 한다",
+    "세션 ID를 짧고 단순한 숫자로 만든다"
+   ],
+   "explanation": "세션 고정은 공격자가 미리 알고 있는 세션 ID를 피해자가 로그인에 쓰게 만드는 공격입니다. 로그인 성공 시 새 세션 ID를 발급하고 이전 ID를 폐기하면 그 ID가 무효가 됩니다. URL에 ID를 넣거나 만료를 없애거나 단순한 ID를 쓰면 오히려 위험이 커집니다.",
+   "reason": "options: 정답 길이 21자 vs 오답 최대 18자 → 24자 vs 24자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 47자 → 148자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "tls-basics:mcq:v1",
+   "concept_id": "tls-basics",
+   "base_sha256": "eae58f76aabb6b87db915900fe09aa957788f5cf98494a9f57dd3adeffa65350",
+   "options": [
+    "서버 내부의 SQL 주입 취약점",
+    "가짜 서버로 위장해 가로채는 중간자 공격",
+    "브라우저 화면이 깜빡이는 렌더링 문제",
+    "DNS 서버의 일시적인 장애와 응답 지연"
+   ],
+   "reason": "options: 정답 길이 17자 vs 오답 최대 12자 → 22자 vs 22자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "dependency-security:mcq:v1",
+   "concept_id": "dependency-security",
+   "base_sha256": "fb5995eef5f4835e67826f6e90f37bbe679a55f501c8091ebf45df51ed556995",
+   "options": [
+    "lock 파일을 지워서 항상 최신 버전을 받는다",
+    "출처와 관리자를 확인하지 않고 인기 있는 이름만 보고 설치한다",
+    "한 번 설치한 패키지는 영원히 갱신하지 않는다",
+    "CI에서 취약점 점검을 정기 실행하고 패치를 반영한다"
+   ],
+   "reason": "options: 정답 길이 29자 vs 오답 최대 26자 → 29자 vs 34자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "ip-address:mcq:v1",
+   "concept_id": "ip-address",
+   "base_sha256": "2ceabed5cfa7692b78246a98c8893e8a4117b1fb24cb546649665582efd591a4",
+   "options": [
+    "8.8.8.8",
+    "192.168.1.20",
+    "172.32.0.100",
+    "1.1.1.1"
+   ],
+   "explanation": "192.168.0.0/16은 RFC 1918이 정한 사설 IPv4 대역입니다. 172.x 중 사설인 것은 172.16.0.0~172.31.255.255뿐이므로 172.32.0.100은 공인 주소입니다. 8.8.8.8과 1.1.1.1도 인터넷에서 쓰는 공인 주소입니다.",
+   "reason": "options: 정답 길이 12자 vs 오답 최대 11자 → 12자 vs 12자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 60자 → 149자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "subnet:mcq:v1",
+   "concept_id": "subnet",
+   "base_sha256": "21ffefbbf3b2f5b789916d07287eab07c77da372de0b19533cf81037b0c1ba1a",
+   "options": [
+    "192.168.2.200",
+    "192.168.0.10",
+    "192.168.1.200",
+    "10.0.0.10"
+   ],
+   "reason": "options: 정답 길이 13자 vs 오답 최대 12자 → 13자 vs 13자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "routing:mcq:v1",
+   "concept_id": "routing",
+   "base_sha256": "aaa7aa046716f93e0e081689db200f97b38092509cc097b258419e361a04214e",
+   "options": [
+    "기본 경로(default route)가 있으면 그쪽으로 전달된다",
+    "기본 경로 설정과 상관없이 항상 그 자리에서 폐기된다",
+    "출발지 장치로 그대로 되돌려 보내져 다시 전송된다",
+    "DNS 서버로 전달되어 이름 조회를 거친 뒤 다시 라우팅되어 전송된다"
+   ],
+   "reason": "options: 정답 길이 35자 vs 오답 최대 12자 → 35자 vs 38자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "nat:mcq:v1",
+   "concept_id": "nat",
+   "base_sha256": "a5d9da3d15d41fd52bf04e2df3b457d272ce14aba01f2d6a83c06a5f3f798b79",
+   "options": [
+    "도메인 이름을 IP 주소로 바꿔 주는 이름 변환 서비스이다",
+    "내부 장치 여럿이 하나의 공인 IP를 공유해 통신하게 한다",
+    "전송하는 데이터를 암호화해 중간에서 도청하지 못하게 한다",
+    "파일을 압축해서 네트워크 전송량을 줄여 주는 기술이다"
+   ],
+   "reason": "options: 정답 길이 36자 vs 오답 최대 15자 → 32자 vs 32자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "load-balancing:mcq:v1",
+   "concept_id": "load-balancing",
+   "base_sha256": "ee72f765ca6afbe4baba439ace9af45dd73f2e7f83cdbcbc77a9f8387cc6d434",
+   "options": [
+    "사용자가 입력한 비밀번호가 맞는지 대신 검사해 준다",
+    "데이터베이스 인덱스를 새로 만들어 조회를 빠르게 한다",
+    "서버 상태를 점검해 비정상 서버는 분산 대상에서 뺀다",
+    "정적 CSS 파일을 압축해서 브라우저에 더 작게 전달해 준다"
+   ],
+   "explanation": "헬스 체크는 로드 밸런서가 서버에 주기적으로 요청을 보내 응답 여부와 상태를 확인하는 기능입니다. 비정상 서버를 분산 대상에서 빼 두었다가 회복되면 다시 넣어 가용성을 지킵니다. 비밀번호 검사, 인덱스 생성, CSS 압축은 헬스 체크의 역할이 아닙니다.",
+   "reason": "options: 정답 길이 32자 vs 오답 최대 15자 → 29자 vs 33자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 41자 → 142자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "http-connection:mcq:v1",
+   "concept_id": "http-connection",
+   "base_sha256": "18465dcb6244dab421e2524e406ca20aa54643cbe71f481e5e9a4a9cea418a80",
+   "options": [
+    "서버에 쌓인 DNS 캐시를 요청이 올 때마다 자동으로 삭제해 준다",
+    "서버 코드를 요청마다 새로 컴파일해서 반영해 준다",
+    "쿠키 값을 암호화해서 도난과 위조를 모두 막아 준다",
+    "요청마다 TCP/TLS 연결을 새로 만드는 비용을 줄인다"
+   ],
+   "explanation": "keep-alive는 한 번 맺은 TCP(및 TLS) 연결을 여러 HTTP 요청에 재사용합니다. 요청마다 3-way 핸드셰이크와 TLS 협상을 반복하지 않아 지연과 서버 부하가 줄어듭니다. DNS 캐시, 서버 코드, 쿠키 암호화와는 관계가 없습니다.",
+   "reason": "options: 정답 길이 31자 vs 오답 최대 14자 → 31자 vs 36자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 27자 → 139자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "sorting:mcq:v1",
+   "concept_id": "sorting",
+   "base_sha256": "aa21aad3b418ad58f704af3146f11680fa3d6dbacbe775ca5f00d522304f2a47",
+   "options": [
+    "입력과 상관없이 항상 O(n) 시간에 끝난다",
+    "입력 크기와 관계없이 추가 메모리를 전혀 쓰지 않는다",
+    "키가 같은 원소들의 상대적 순서가 유지된다",
+    "이미 정렬되어 있는 입력에서만 올바른 결과를 낸다"
+   ],
+   "reason": "options: 정답 길이 23자 vs 오답 최대 17자 → 23자 vs 29자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "stack:mcq:v1",
+   "concept_id": "stack",
+   "base_sha256": "c747115158aa238ea2196cbbb04d35f9f2bbda7663c5aa9ac8d3a68831c6b958",
+   "explanation": "스택은 가장 나중에 넣은 항목을 가장 먼저 꺼내는 후입선출(LIFO)이므로 1, 2, 3을 push한 뒤 pop하면 마지막에 넣은 3이 나옵니다. 가장 먼저 꺼내는 1은 큐(FIFO)의 동작입니다.",
+   "reason": "explanation: 29자 → 110자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "queue:mcq:v1",
+   "concept_id": "queue",
+   "base_sha256": "c8a33e153cd27a4ed32c327f381a0d94d375275f4f671aaf43f83f92fce48a2e",
+   "options": [
+    "리스트 pop(0)은 O(n)이지만 popleft는 O(1)이다",
+    "deque가 원소를 자동으로 정렬된 순서로 유지해 주기 때문이다",
+    "파이썬의 리스트는 큐 용도로 쓸 수 없도록 막혀 있기 때문이다",
+    "deque는 원소를 저장하는 데 메모리가 거의 필요 없기 때문이다"
+   ],
+   "reason": "options: 정답 길이 38자 vs 오답 최대 22자 → 35자 vs 36자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "tree-traversal:mcq:v1",
+   "concept_id": "tree-traversal",
+   "base_sha256": "89fd22946635f698f301fb3a04f360267bf84b4e4e76893b302efe6442565a3e",
+   "options": [
+    "무작위에 가까운 순서",
+    "값이 큰 것부터 작은 것 순서의 내림차순",
+    "정렬된 오름차순",
+    "루트에서 가까운 깊이 순서"
+   ],
+   "reason": "options: 정답 길이 8자 vs 오답 최대 6자 → 8자 vs 22자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "recursion:mcq:v1",
+   "concept_id": "recursion",
+   "base_sha256": "ec407990760b685c19ea5166370788e81a192c13fe9a797c31eaa8344094144b",
+   "options": [
+    "모든 호출이 공유하는 전역 변수",
+    "재귀를 멈추는 기저 조건",
+    "같은 함수를 부르는 반복문",
+    "미리 정렬되어 있는 입력 데이터"
+   ],
+   "reason": "options: 정답 길이 13자 vs 오답 최대 6자 → 13자 vs 17자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "dynamic-programming:mcq:v1",
+   "concept_id": "dynamic-programming",
+   "base_sha256": "a400010e54b996e9e4e6e07214e4fdb65593a8ec41961359a0140b9039aca006",
+   "options": [
+    "무작위 입력과 병렬로 실행할 수 있는 구조",
+    "미리 정렬된 입력과 이진 트리 형태의 구조",
+    "최적 부분 구조와 중복되는 하위 문제",
+    "매우 큰 입력과 매우 작은 크기의 출력"
+   ],
+   "reason": "options: 정답 길이 20자 vs 오답 최대 13자 → 20자 vs 23자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "git-commit:mcq:v1",
+   "concept_id": "git-commit",
+   "base_sha256": "b9e552b6b4c93227270b4ad861fa2de84eacc9fd3d7b435cb34a4d3475885b2b",
+   "options": [
+    "reflog (이동 기록)",
+    "원격 저장소 (origin)",
+    "스태시 (임시 보관함)",
+    "스테이징 영역(index)"
+   ],
+   "explanation": "git add로 커밋할 변경을 스테이징 영역(index)에 올리면 git commit은 그 내용만 스냅샷으로 기록합니다. 원격 저장소는 push로 공유할 때 쓰고, reflog와 stash는 이동 기록·임시 보관 용도입니다.",
+   "reason": "options: 정답 길이 14자 vs 오답 최대 6자 → 14자 vs 15자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 49자 → 125자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "git-merge:mcq:v1",
+   "concept_id": "git-merge",
+   "base_sha256": "b0517f1fe68365dc60a0ed2ccc87c6cde48d6df394d9a89d3a65b8b94ee0e537",
+   "options": [
+    "fast-forward로 main 포인터만 앞으로 이동한다",
+    "feature와 main이 항상 충돌해서 병합이 중단되고 만다",
+    "병합이 끝나면 feature 브랜치가 자동으로 삭제된다",
+    "병합하는 순간 기존 커밋 이력이 전부 사라진다"
+   ],
+   "reason": "options: 정답 길이 32자 vs 오답 최대 13자 → 32자 vs 34자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "git-rebase:mcq:v1",
+   "concept_id": "git-rebase",
+   "base_sha256": "ca11e1a0029cfd853a48cd1f734cf3be0c9ec15ac0ffae55d0540de4dfd2dd3a",
+   "explanation": "리베이스는 커밋을 새 부모 위에 다시 만들어 해시를 바꿉니다. 이미 팀원이 받아 쓰는 공유 브랜치를 리베이스하면 각자의 이력과 어긋나 force push가 필요해지고 충돌이 생길 수 있으므로, 이력을 다시 쓰는 작업은 공유 전의 개인 브랜치에서 하는 것이 일반적인 원칙입니다.",
+   "reason": "explanation: 49자 → 145자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "git-conflict:mcq:v1",
+   "concept_id": "git-conflict",
+   "base_sha256": "3438eaca0678e41592230d8c202fb5c53f9b6c43d6fa80b24b3941b40259684f",
+   "options": [
+    "저장소를 새로 클론해서 처음부터 전부 다시 작업한다",
+    "충돌이 난 파일을 삭제해서 문제를 없앤 뒤 커밋한다",
+    "충돌 표시를 지우고 git add로 해결을 표시한다",
+    "충돌 표시를 남긴 채 그대로 커밋하고 push까지 진행한다"
+   ],
+   "reason": "options: 정답 길이 28자 vs 오답 최대 18자 → 28자 vs 32자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "debugging:mcq:v1",
+   "concept_id": "debugging",
+   "base_sha256": "9ef354e5a7bad4489a56154bad255a5037d303c0988bfdca8a96dcb3233efe65",
+   "options": [
+    "안정적으로 재현되는 조건을 먼저 찾아낸다",
+    "원인을 모른 채 코드를 여러 군데 한꺼번에 고쳐 본다",
+    "문제가 되는 기능을 통째로 삭제해 없앤다",
+    "원인 파악을 방해하지 않도록 로그를 모두 꺼 둔다"
+   ],
+   "reason": "options: 정답 길이 22자 vs 오답 최대 19자 → 22자 vs 29자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "ci-basics:mcq:v1",
+   "concept_id": "ci-basics",
+   "base_sha256": "06b6dfa656fbad5d1e71aeec2d2ef21a7b05125af53ad7ae9898c769f4fa5af0",
+   "options": [
+    "코드에 버그가 전혀 없음을 보장해 준다",
+    "변경을 병합하기 전에 빌드·테스트 문제를 발견한다",
+    "자동 검사가 있으니 사람의 코드 리뷰가 필요 없어진다",
+    "CI가 돌므로 로컬에서 테스트를 실행할 필요가 없어진다"
+   ],
+   "reason": "options: 정답 길이 27자 vs 오답 최대 19자 → 27자 vs 30자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "mutex:mcq:v1",
+   "concept_id": "mutex",
+   "base_sha256": "9c76cadfeb5facfe93653e71b896c43791edad25c8191087ca5e791fce93bff6",
+   "prompt": "파이썬 threading.Lock으로 락을 사용할 때 예외가 발생해도 락이 반드시 해제되도록 하는 올바른 방법은?",
+   "options": [
+    "락을 해제하는 코드를 일부러 작성하지 않고 둔다",
+    "락을 전역 변수로 두고 영구히 쥐고 놓지 않는다",
+    "with 문이나 try/finally로 해제를 보장한다",
+    "발생한 예외를 잡아서 아무 처리 없이 무시하고 계속 진행한다"
+   ],
+   "explanation": "Python 문서에 따르면 with lock: 은 acquire 후 try/finally로 release하는 것과 같아 정상·예외 경로 모두에서 해제를 보장합니다. 해제하지 않으면 다른 스레드가 영원히 대기합니다. with나 finally를 쓴다고 모든 락 객체가 자동 해제되는 것은 아니며, finally에서 release를 호출해야 합니다.",
+   "reason": "options: 정답 길이 26자 vs 오답 최대 15자 → 30자 vs 33자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  },
+  {
+   "question_id": "deadlock:mcq:v1",
+   "concept_id": "deadlock",
+   "base_sha256": "3694e7748fa400b3e129268a08cac86267527c679912ea5c8ccee49de0a61bf5",
+   "options": [
+    "모든 스레드가 여러 락을 항상 같은 순서로 획득한다",
+    "스레드마다 자기에게 편한 서로 다른 순서로 락을 획득한다",
+    "락을 획득한 뒤 작업이 끝나도 영원히 놓지 않는다",
+    "스레드 수를 늘려 대기하는 시간을 분산한다"
+   ],
+   "explanation": "모든 스레드가 같은 순서로 락을 잡으면 A는 1→2, B는 2→1처럼 서로 반대로 기다리는 순환 대기가 생길 수 없어 교착이 예방됩니다. 락 순서를 제각각 두거나 락을 놓지 않으면 오히려 교착 위험이 커지고, 스레드 수를 늘린다고 순환 대기가 사라지지 않습니다.",
+   "reason": "options: 정답 길이 28자 vs 오답 최대 18자 → 28자 vs 31자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 42자 → 146자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "pessimistic-locking:mcq:v1",
+   "concept_id": "pessimistic-locking",
+   "base_sha256": "983fc8908539c1862caf15198414031cf27572985f4df2ff35386ccb7a116af2",
+   "options": [
+    "화면에서 사용자 응답을 기다리는 동안 계속 오래 잡고 있는다",
+    "트랜잭션 밖에서 단독 쿼리로 실행한다",
+    "트랜잭션 안에서 사용하고 가능한 한 짧게 유지한다",
+    "락을 잡는 순서를 요청마다 다르게 둔다"
+   ],
+   "explanation": "SELECT FOR UPDATE의 락은 트랜잭션이 끝날 때까지 유지되므로 반드시 트랜잭션 안에서 쓰고 짧게 유지해야 대기와 교착을 줄입니다. 사용자 응답을 기다리며 오래 잡거나 락 순서를 제각각 두면 다른 요청이 막히고 교착 위험이 커집니다.",
+   "reason": "options: 정답 길이 27자 vs 오답 최대 19자 → 27자 vs 33자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지); explanation: 50자 → 135자; 정답 근거와 오답이 틀린 이유를 보강"
+  },
+  {
+   "question_id": "thread-safety:mcq:v1",
+   "concept_id": "thread-safety",
+   "base_sha256": "a08f55424fc0d9c49056ddad2990ecdef625c7105d85ea2fc67500919e775094",
+   "options": [
+    "스레드 수를 1000개로 늘려 경쟁을 분산한다",
+    "모든 코드에 sleep을 넣어 실행 순서를 맞춘다",
+    "락을 가능한 한 많이 만들어 곳곳에 건다",
+    "가변 상태를 공유하지 않거나 불변 객체를 사용한다"
+   ],
+   "reason": "options: 정답 길이 27자 vs 오답 최대 17자 → 27자 vs 27자; 오답을 같은 주제의 그럴듯한 오개념으로 보강(정답 위치·의미 유지)"
+  }
+ ],
+ "deferred_concepts": [
+  {
+   "concept_id": "api-pagination",
+   "reason": "prepared correction (remaining-review.json) already rewrites the MCQ explanation"
+  },
+  {
+   "concept_id": "webhook",
+   "reason": "prepared correction rewrites MCQ prompt/rubric/explanation"
+  },
+  {
+   "concept_id": "retry-backoff",
+   "reason": "prepared correction rewrites MCQ explanation"
+  },
+  {
+   "concept_id": "linked-list",
+   "reason": "prepared correction rewrites MCQ explanation"
+  },
+  {
+   "concept_id": "atomic-operation",
+   "reason": "prepared correction rewrites MCQ prompt"
+  },
+  {
+   "concept_id": "optimistic-locking",
+   "reason": "prepared correction rewrites MCQ option 1/explanation/rubric"
+  },
+  {
+   "concept_id": "os-process",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "os-virtual-memory",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "os-files",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "genai-subword",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "genai-transformer",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "genai-rag",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "physical-feedback",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "physical-frames",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  },
+  {
+   "concept_id": "physical-sim2real",
+   "reason": "prepared correction rewrites MCQ explanation/rubric"
+  }
+ ]
+}

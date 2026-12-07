@@ -99,7 +99,20 @@ class Store:
     def backup_dir(self):
         return self.path.parent / "backups"
 
+    @staticmethod
+    def _content_fingerprint(db):
+        # Content/review tables are append-only; any content import or review receipt changes these counts.
+        return tuple(db.execute('SELECT (SELECT COUNT(*) FROM content_questions),(SELECT COUNT(*) FROM content_concepts),'
+                                '(SELECT COUNT(*) FROM content_imports),(SELECT COUNT(*) FROM content_revisions),'
+                                '(SELECT COUNT(*) FROM seed_reviews)').fetchone())
+
+    def _sync_content(self, db):
+        """Reload in-memory content when another Store/process changed the DB, so new attempts use the latest revision."""
+        if self._content_fingerprint(db) != getattr(self, '_content_fp', None):
+            self._load_content(db)
+
     def _load_content(self, db):
+        self._content_fp = self._content_fingerprint(db)
         self.content_package = content_catalog.snapshot(db)
         self.LESSONS, self.BY_ID, self.THEORY, self.DICTIONARY_META = content_catalog.views(self.content_package)
         self.questions = {q['id']: q for q in self.content_package['questions']}
@@ -321,6 +334,7 @@ class Store:
             raise ValueError("문제 유형 지정은 자유 연습에서만 가능합니다.")
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._sync_content(db)
             # Resume rather than create a second attempt, including after restart.
             open_row = db.execute("SELECT * FROM attempts WHERE status IN ('open','pending')" +
                 (" AND concept_id=?" if concept_id else "") + " ORDER BY created LIMIT 1",
@@ -459,6 +473,7 @@ class Store:
             raise ValueError("알 수 없는 개념입니다.")
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._sync_content(db)
             open_row = db.execute("SELECT * FROM attempts WHERE status IN ('open','pending')" +
                 (" AND concept_id=?" if concept_id else "") + " ORDER BY created LIMIT 1",
                 (concept_id,) if concept_id else ()).fetchone()
