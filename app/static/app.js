@@ -30,7 +30,7 @@ async function extraPanel(){const x=await api('extra'),d=el('div',undefined,'car
 const labels={review:'복습',applied:'응용 학습',new:'새 개념'},mode=el('select'),quota=el('select');mode.setAttribute('aria-label','추가 학습 유형');quota.setAttribute('aria-label','추가 학습 개수');
 for(const m of x.modes){const o=el('option',`${labels[m]} (가능 ${x.available[m]})`);o.value=m;mode.append(o);}
 for(const q of x.quotas){const o=el('option',q+'개');o.value=String(q);quota.append(o);}
-const row=el('div',undefined,'actions');row.append(mode,quota,button('추가 학습 시작',async()=>{const r=await api('extra/start',{quota:Number(quota.value),mode:mode.value});xs=r.session.id;await extraNext();},'primary'));if(x.session&&x.session.served>x.session.graded)row.append(button('이전 추가 연습 이어 풀기',async()=>{xs=x.session.id;await extraNext();},'secondary'));d.append(row);return d;}
+const row=el('div',undefined,'actions');row.append(mode,quota,button('추가 학습 시작',async()=>{const r=await api('extra/start',{quota:Number(quota.value),mode:mode.value});if(r.done||!r.session){current={done:true,message:r.message};renderQuestion();return;}xs=r.session.id;await extraNext();},'primary'));if(x.session&&x.session.served>x.session.graded)row.append(button('이전 추가 연습 이어 풀기',async()=>{xs=x.session.id;await extraNext();},'secondary'));d.append(row);return d;}
 async function history(){
   let d,st=null;try{[d,st]=await Promise.all([api('dashboard'),api('stats').catch(()=>null)]);}catch(e){content.replaceChildren(el('p','학습 현황을 불러오지 못했어요. '+e.message,'card empty'));return;}
   const wrap=el('div',undefined,'dash'),pct=(n,t)=>t?Math.round(n/t*100):0;

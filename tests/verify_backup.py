@@ -51,19 +51,26 @@ class Base(unittest.TestCase):
         self.assertNotEqual(s.path, testguard.REAL.resolve())
         return s
 
+    def right(self, store, attempt_id):
+        with closing(sqlite3.connect(store.path)) as c:
+            c.row_factory = sqlite3.Row
+            return store._attempt_lesson(c.execute("SELECT * FROM attempts WHERE id=?", (attempt_id,)).fetchone())["correct"]
+
     def study(self, store, n=5, extra=0, pending=False):
         for _ in range(n):
             cid = store.next_lesson()["theory"]["concept_id"]
-            store.answer(store.start_quiz(cid)["id"], 0)
+            aid = store.start_quiz(cid)["id"]
+            store.answer(aid, self.right(store, aid))  # option order is shuffled: answer correctly, not index 0
         if extra:
-            sid = store.extra_start(extra)["session"]["id"]
-            for _ in range(extra):
+            started = store.extra_start(extra)
+            sid = (started["session"] or {}).get("id")  # None = eligible pool exhausted (concept-form supply is bounded)
+            for _ in range(extra if sid else 0):
                 r = store.extra_next(sid)
                 if r.get("done"):
                     break
                 a = r["attempt"]
                 if a["kind"] == "mcq":
-                    store.answer(a["id"], 0)
+                    store.answer(a["id"], self.right(store, a["id"]))
                 else:
                     store.answer(a["id"], "=HYPERLINK(\"http://x\") 내 답변")
                     store.evaluate(a["id"], 3, "합성 평가")
@@ -90,7 +97,10 @@ class RoundTrip(Base):
         self.assertEqual(data["settings"]["daily_new_limit"], 7)
         fresh = self.new_store("fresh")
         p = self.upload(fresh, blob)
-        self.assertEqual(p["restore"]["replaces"]["attempts"], {"local": 0, "backup": 11})
+        n_attempts = len(self.snap(self.store)["attempts"])
+        # concept-form serving bounds the extra pool: 5 base + up to 5 extra + 1 pending, never more than requested
+        self.assertTrue(5 + 1 <= n_attempts <= 11, n_attempts)
+        self.assertEqual(p["restore"]["replaces"]["attempts"], {"local": 0, "backup": n_attempts})
         res = backup.apply(fresh, p["preview_id"], "restore", confirm=True)
         self.assertEqual(self.snap(fresh), self.snap(self.store))      # exact, incl. FSRS JSON strings
         self.assertEqual(fresh.settings()["daily_new_limit"], 7)

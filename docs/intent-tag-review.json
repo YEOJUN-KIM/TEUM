@@ -1,0 +1,1004 @@
+{
+ "basis": "catalog.v3 existing MCQ prompts reviewed by the worker 2026-12-07; no tag was changed",
+ "summary": {
+  "concept": 68,
+  "understanding": 22,
+  "practical": 19,
+  "borderline_concept_tags": [
+   "debugging",
+   "dependency-security",
+   "git-branch",
+   "git-conflict",
+   "http-status",
+   "least-privilege",
+   "mutex",
+   "password-hashing",
+   "react-state",
+   "sql-select"
+  ],
+  "concepts_with_new_concept_candidate": 41
+ },
+ "rows": [
+  {
+   "concept_id": "transaction",
+   "existing_mcq_id": "transaction:mcq:v1",
+   "tag": "practical",
+   "prompt": "계좌 이체에서 출금만 저장되는 일을 막으려면?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "http",
+   "existing_mcq_id": "http:mcq:v1",
+   "tag": "practical",
+   "prompt": "결제 요청이 타임아웃되어 재시도할 때 중복 결제를 막는 방법은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "index",
+   "existing_mcq_id": "index:mcq:v1",
+   "tag": "understanding",
+   "prompt": "인덱스를 추가할 때 함께 고려해야 할 비용은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "react-state",
+   "existing_mcq_id": "react-state:mcq:v1",
+   "tag": "concept",
+   "prompt": "이전 카운트에 의존해 React 상태를 안전하게 증가시키려면?",
+   "verdict": "borderline",
+   "note": "함수형 업데이트라는 표준 기법을 묻는 문항으로 concept 유지 가능; 상황 프레임 약함",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "data-leakage",
+   "existing_mcq_id": "data-leakage:mcq:v1",
+   "tag": "understanding",
+   "prompt": "검증 데이터의 정보가 학습에 새는 것을 줄이는 방법은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "normalization",
+   "existing_mcq_id": "normalization:mcq:v1",
+   "tag": "practical",
+   "prompt": "고객 주소가 주문 행마다 복사되어 있어 주소를 바꾸면 일부 행만 바뀝니다. 가장 알맞은 개선은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "n-plus-one",
+   "existing_mcq_id": "n-plus-one:mcq:v1",
+   "tag": "practical",
+   "prompt": "게시글 100개를 조회하면서 글마다 작성자를 따로 조회해 쿼리가 101번 나갑니다. 해결 방법은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "rest",
+   "existing_mcq_id": "rest:mcq:v1",
+   "tag": "concept",
+   "prompt": "주문 하나를 조회하는 REST 스타일 요청으로 가장 알맞은 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "cors",
+   "existing_mcq_id": "cors:mcq:v1",
+   "tag": "practical",
+   "prompt": "프론트엔드(localhost:3000)가 API(localhost:8000)를 호출할 때 브라우저가 응답을 막습니다. 올바른 조치는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "event-loop",
+   "existing_mcq_id": "event-loop:mcq:v1",
+   "tag": "practical",
+   "prompt": "버튼을 누르면 5초짜리 반복 계산을 동기로 실행하고, 그동안 화면이 멈춥니다. 원인은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "overfitting",
+   "existing_mcq_id": "overfitting:mcq:v1",
+   "tag": "practical",
+   "prompt": "학습 정확도는 99%인데 검증 정확도는 70%입니다. 가장 먼저 의심할 문제는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "cross-validation",
+   "existing_mcq_id": "cross-validation:mcq:v1",
+   "tag": "practical",
+   "prompt": "데이터가 적어 한 번의 학습/검증 분할 결과가 들쭉날쭉합니다. 더 안정적으로 평가하려면?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "sql-injection",
+   "existing_mcq_id": "sql-injection:mcq:v1",
+   "tag": "practical",
+   "prompt": "로그인 쿼리를 문자열 연결로 만들어 두었습니다. 가장 확실한 방어는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "password-hashing",
+   "existing_mcq_id": "password-hashing:mcq:v1",
+   "tag": "concept",
+   "prompt": "사용자 비밀번호를 DB에 저장하는 방식으로 가장 알맞은 것은?",
+   "verdict": "borderline",
+   "note": "\"저장 방식으로 알맞은 것\" 표준 기법 문항; concept 유지 가능",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "dns",
+   "existing_mcq_id": "dns:mcq:v1",
+   "tag": "practical",
+   "prompt": "서버 IP를 바꾸고 DNS 레코드를 수정했는데 일부 사용자는 한동안 옛 서버로 접속합니다. 주된 이유는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "tcp-udp",
+   "existing_mcq_id": "tcp-udp:mcq:v1",
+   "tag": "practical",
+   "prompt": "실시간 음성 통화에서 약간의 패킷 손실이 있어도 지연을 줄이고 싶습니다. 더 흔한 선택은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "big-o",
+   "existing_mcq_id": "big-o:mcq:v1",
+   "tag": "concept",
+   "prompt": "정렬되지 않은 배열에서 값을 하나 찾는 선형 탐색의 시간 복잡도는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "hash-table",
+   "existing_mcq_id": "hash-table:mcq:v1",
+   "tag": "understanding",
+   "prompt": "키로 값을 자주 찾는 데이터에 해시 테이블이 유리한 이유는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "git-branch",
+   "existing_mcq_id": "git-branch:mcq:v1",
+   "tag": "concept",
+   "prompt": "새 기능을 다른 사람 작업과 분리해 개발하려면 가장 알맞은 방법은?",
+   "verdict": "borderline",
+   "note": "질문이 \"~하려면\"으로 시작하는 짧은 상황 프레임이지만 정답은 표준 기법(기능 브랜치)이라 concept 유지 가능; 사람 판단 필요",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "race-condition",
+   "existing_mcq_id": "race-condition:mcq:v1",
+   "tag": "practical",
+   "prompt": "두 요청이 동시에 재고를 읽고 각각 1을 빼서 저장해 재고가 한 번만 줄었습니다. 이 문제의 이름은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "sql-select",
+   "existing_mcq_id": "sql-select:mcq:v1",
+   "tag": "concept",
+   "prompt": "products 테이블에서 가격이 높은 순으로 상위 5개 상품 이름만 얻으려는 질의로 가장 알맞은 것은?",
+   "verdict": "borderline",
+   "note": "질의 작성 문항(응용형 암기)이라 정의 문항은 아님; concept로는 가장 느슨함",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "sql-join",
+   "existing_mcq_id": "sql-join:mcq:v1",
+   "tag": "practical",
+   "prompt": "주문이 한 건도 없는 고객까지 모두 나열하면서 주문 수를 보려면 어떤 조인이 적절한가요?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "sql-aggregation",
+   "existing_mcq_id": "sql-aggregation:mcq:v1",
+   "tag": "concept",
+   "prompt": "'주문 수가 10건 이상인 고객'만 남기려 할 때 조건을 쓸 올바른 위치는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "foreign-key",
+   "existing_mcq_id": "foreign-key:mcq:v1",
+   "tag": "understanding",
+   "prompt": "orders.customer_id에 외래 키가 걸려 있을 때 DB가 거부하는 작업은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "unique-constraint",
+   "existing_mcq_id": "unique-constraint:mcq:v1",
+   "tag": "practical",
+   "prompt": "동시에 같은 이메일로 가입 요청이 두 번 들어와도 중복 계정을 확실히 막는 방법은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "query-plan",
+   "existing_mcq_id": "query-plan:mcq:v1",
+   "tag": "understanding",
+   "prompt": "EXPLAIN ANALYZE를 UPDATE 문에 그대로 실행할 때 알아야 할 점은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "btree-index",
+   "existing_mcq_id": "btree-index:mcq:v1",
+   "tag": "understanding",
+   "prompt": "일반 B-tree 인덱스로 효과를 보기 어려운 조건은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "composite-index",
+   "existing_mcq_id": "composite-index:mcq:v1",
+   "tag": "understanding",
+   "prompt": "(user_id, created_at) 복합 인덱스를 가장 효과적으로 쓰는 질의는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "mvcc",
+   "existing_mcq_id": "mvcc:mcq:v1",
+   "tag": "understanding",
+   "prompt": "MVCC 방식 DB에서 일반 읽기와 쓰기의 관계로 알맞은 것은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "transaction-isolation",
+   "existing_mcq_id": "transaction-isolation:mcq:v1",
+   "tag": "understanding",
+   "prompt": "격리 수준을 SERIALIZABLE로 높일 때 애플리케이션이 준비해야 하는 것은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "db-deadlock",
+   "existing_mcq_id": "db-deadlock:mcq:v1",
+   "tag": "understanding",
+   "prompt": "DB 교착 상태 발생 가능성을 낮추는 가장 직접적인 설계는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "http-methods",
+   "existing_mcq_id": "http-methods:mcq:v1",
+   "tag": "concept",
+   "prompt": "서버 상태를 바꾸지 않는 안전한 조회 요청에 쓰는 메서드는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "http-status",
+   "existing_mcq_id": "http-status:mcq:v1",
+   "tag": "concept",
+   "prompt": "로그인은 했지만 해당 자원에 접근할 권한이 없는 요청에 가장 알맞은 상태 코드는?",
+   "verdict": "borderline",
+   "note": "403 상황을 주지만 코드 의미 확인이라 concept 유지 가능",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "request-validation",
+   "existing_mcq_id": "request-validation:mcq:v1",
+   "tag": "concept",
+   "prompt": "요청 검증에 대한 설명으로 옳은 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "api-pagination",
+   "existing_mcq_id": "api-pagination:mcq:v1",
+   "tag": "understanding",
+   "prompt": "데이터가 계속 추가되는 피드에서 offset 페이지네이션의 대표적 문제는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "api-versioning",
+   "existing_mcq_id": "api-versioning:mcq:v1",
+   "tag": "concept",
+   "prompt": "다음 중 하위 호환을 깨는 변경은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "rate-limiting",
+   "existing_mcq_id": "rate-limiting:mcq:v1",
+   "tag": "concept",
+   "prompt": "허용량을 초과한 요청에 서버가 돌려주는 상태 코드는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "api-authentication",
+   "existing_mcq_id": "api-authentication:mcq:v1",
+   "tag": "concept",
+   "prompt": "Bearer 토큰을 API에 전달하는 가장 적절한 방법은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "api-idempotency-key",
+   "existing_mcq_id": "api-idempotency-key:mcq:v1",
+   "tag": "practical",
+   "prompt": "결제 요청이 타임아웃되어 클라이언트가 재시도할 때 중복 결제를 막는 방법은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "webhook",
+   "existing_mcq_id": "webhook:mcq:v1",
+   "tag": "concept",
+   "prompt": "웹훅 수신 서버가 반드시 해야 하는 보안 조치는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "retry-backoff",
+   "existing_mcq_id": "retry-backoff:mcq:v1",
+   "tag": "understanding",
+   "prompt": "다음 중 재시도 대상으로 가장 적절한 응답은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "dom",
+   "existing_mcq_id": "dom:mcq:v1",
+   "tag": "concept",
+   "prompt": "DOM에 대한 설명으로 옳은 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "css-box-model",
+   "existing_mcq_id": "css-box-model:mcq:v1",
+   "tag": "concept",
+   "prompt": "기본값(content-box)에서 width:200px, padding:20px, border:2px일 때 요소가 가로로 차지하는 너비는? (margin 제외)",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "html-semantics",
+   "existing_mcq_id": "html-semantics:mcq:v1",
+   "tag": "concept",
+   "prompt": "클릭하면 동작을 실행하는 컨트롤에 가장 적절한 요소는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "js-closure",
+   "existing_mcq_id": "js-closure:mcq:v1",
+   "tag": "concept",
+   "prompt": "function counter(){ let n=0; return ()=>++n; } const c=counter(); c(); c(); 의 마지막 호출 결과는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "js-promise",
+   "existing_mcq_id": "js-promise:mcq:v1",
+   "tag": "concept",
+   "prompt": "Promise.all([p1, p2])에서 p2가 거부(reject)되면 결과는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "async-await",
+   "existing_mcq_id": "async-await:mcq:v1",
+   "tag": "understanding",
+   "prompt": "서로 독립적인 두 요청을 가장 빠르게 처리하는 코드는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "react-props",
+   "existing_mcq_id": "react-props:mcq:v1",
+   "tag": "concept",
+   "prompt": "React에서 자식 컴포넌트가 받은 props에 대한 올바른 설명은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "react-effects",
+   "existing_mcq_id": "react-effects:mcq:v1",
+   "tag": "understanding",
+   "prompt": "useEffect에서 setInterval로 타이머를 시작할 때 컴포넌트가 사라질 때 필요한 것은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "browser-storage",
+   "existing_mcq_id": "browser-storage:mcq:v1",
+   "tag": "concept",
+   "prompt": "스크립트에서 읽을 수 없게 해 XSS로 인한 세션 탈취 위험을 줄이는 쿠키 속성은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "train-test-split",
+   "existing_mcq_id": "train-test-split:mcq:v1",
+   "tag": "concept",
+   "prompt": "테스트 세트를 사용하는 올바른 방식은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "feature-scaling",
+   "existing_mcq_id": "feature-scaling:mcq:v1",
+   "tag": "understanding",
+   "prompt": "스케일러(평균/표준편차)를 올바르게 학습시키는 방법은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "linear-regression",
+   "existing_mcq_id": "linear-regression:mcq:v1",
+   "tag": "concept",
+   "prompt": "선형 회귀가 일반적으로 최소화하는 값은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "logistic-regression",
+   "existing_mcq_id": "logistic-regression:mcq:v1",
+   "tag": "concept",
+   "prompt": "로지스틱 회귀에 대한 설명으로 옳은 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "classification-metrics",
+   "existing_mcq_id": "classification-metrics:mcq:v1",
+   "tag": "concept",
+   "prompt": "양성 100개 중 모델이 70개를 찾았고, 양성이라고 예측한 건 140개였습니다. 재현율은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "class-imbalance",
+   "existing_mcq_id": "class-imbalance:mcq:v1",
+   "tag": "understanding",
+   "prompt": "오버샘플링을 올바르게 적용하는 시점은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "regularization",
+   "existing_mcq_id": "regularization:mcq:v1",
+   "tag": "concept",
+   "prompt": "일부 계수를 정확히 0으로 만들어 특성 선택 효과를 내는 규제는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "gradient-descent",
+   "existing_mcq_id": "gradient-descent:mcq:v1",
+   "tag": "practical",
+   "prompt": "학습 중 손실 값이 계속 커지며 발산합니다. 가장 먼저 의심할 설정은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "model-drift",
+   "existing_mcq_id": "model-drift:mcq:v1",
+   "tag": "concept",
+   "prompt": "입력 특성의 분포는 그대로인데 같은 입력에 대한 정답 관계가 바뀐 경우를 부르는 용어는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "authentication",
+   "existing_mcq_id": "authentication:mcq:v1",
+   "tag": "concept",
+   "prompt": "인증(Authentication)이 확인하는 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "authorization",
+   "existing_mcq_id": "authorization:mcq:v1",
+   "tag": "practical",
+   "prompt": "다른 사용자의 주문 ID를 URL에 넣어 조회되는 취약점의 가장 근본적인 해결책은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "least-privilege",
+   "existing_mcq_id": "least-privilege:mcq:v1",
+   "tag": "concept",
+   "prompt": "최소 권한 원칙에 가장 맞는 설정은?",
+   "verdict": "borderline",
+   "note": "설정 선택 문항; concept 유지 가능",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "xss",
+   "existing_mcq_id": "xss:mcq:v1",
+   "tag": "concept",
+   "prompt": "XSS를 막는 가장 핵심적인 방어는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "csrf",
+   "existing_mcq_id": "csrf:mcq:v1",
+   "tag": "concept",
+   "prompt": "CSRF 방어로 적절하지 않은 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "session-security",
+   "existing_mcq_id": "session-security:mcq:v1",
+   "tag": "concept",
+   "prompt": "세션 고정(session fixation) 공격을 막기 위한 조치는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "tls-basics",
+   "existing_mcq_id": "tls-basics:mcq:v1",
+   "tag": "concept",
+   "prompt": "TLS 인증서 검증이 막으려는 위협은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "secret-management",
+   "existing_mcq_id": "secret-management:mcq:v1",
+   "tag": "practical",
+   "prompt": "API 키가 Git에 커밋된 것을 발견했을 때 가장 먼저 해야 할 일은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "dependency-security",
+   "existing_mcq_id": "dependency-security:mcq:v1",
+   "tag": "concept",
+   "prompt": "의존성 보안 관리에 가장 도움이 되는 습관은?",
+   "verdict": "borderline",
+   "note": "습관 문항; concept 유지 가능",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "secure-logging",
+   "existing_mcq_id": "secure-logging:mcq:v1",
+   "tag": "concept",
+   "prompt": "로그에 남기면 안 되는 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "ip-address",
+   "existing_mcq_id": "ip-address:mcq:v1",
+   "tag": "concept",
+   "prompt": "다음 중 사설(private) IPv4 주소 대역에 속하는 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "subnet",
+   "existing_mcq_id": "subnet:mcq:v1",
+   "tag": "concept",
+   "prompt": "서브넷 마스크 255.255.255.0에서 192.168.1.10과 같은 서브넷에 속하는 주소는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "cidr",
+   "existing_mcq_id": "cidr:mcq:v1",
+   "tag": "concept",
+   "prompt": "10.0.0.0/24가 포함하는 전체 주소 개수는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "routing",
+   "existing_mcq_id": "routing:mcq:v1",
+   "tag": "concept",
+   "prompt": "라우팅 테이블에 목적지와 일치하는 항목이 없을 때 패킷이 가는 곳은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "nat",
+   "existing_mcq_id": "nat:mcq:v1",
+   "tag": "concept",
+   "prompt": "NAT에 대한 설명으로 옳은 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "load-balancing",
+   "existing_mcq_id": "load-balancing:mcq:v1",
+   "tag": "concept",
+   "prompt": "로드 밸런서의 헬스 체크가 하는 일은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "http-connection",
+   "existing_mcq_id": "http-connection:mcq:v1",
+   "tag": "concept",
+   "prompt": "HTTP keep-alive의 주된 이점은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "dns-caching",
+   "existing_mcq_id": "dns-caching:mcq:v1",
+   "tag": "practical",
+   "prompt": "서버 IP를 곧 옮길 예정입니다. 전환을 부드럽게 하려면 DNS에서 미리 할 일은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "binary-search",
+   "existing_mcq_id": "binary-search:mcq:v1",
+   "tag": "concept",
+   "prompt": "1,000,000개의 정렬된 원소에서 이진 탐색의 최악 비교 횟수에 가장 가까운 값은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "sorting",
+   "existing_mcq_id": "sorting:mcq:v1",
+   "tag": "concept",
+   "prompt": "'안정 정렬'이 보장하는 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "stack",
+   "existing_mcq_id": "stack:mcq:v1",
+   "tag": "concept",
+   "prompt": "스택에 1, 2, 3을 순서대로 push한 뒤 pop을 한 번 하면 나오는 값은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "queue",
+   "existing_mcq_id": "queue:mcq:v1",
+   "tag": "understanding",
+   "prompt": "파이썬에서 큐를 효율적으로 구현할 때 리스트의 pop(0) 대신 deque를 쓰는 이유는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "linked-list",
+   "existing_mcq_id": "linked-list:mcq:v1",
+   "tag": "understanding",
+   "prompt": "연결 리스트와 배열을 비교한 설명으로 옳은 것은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "tree-traversal",
+   "existing_mcq_id": "tree-traversal:mcq:v1",
+   "tag": "concept",
+   "prompt": "이진 탐색 트리를 중위 순회하면 값이 어떤 순서로 방문되나요?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "graph-traversal",
+   "existing_mcq_id": "graph-traversal:mcq:v1",
+   "tag": "concept",
+   "prompt": "가중치 없는 그래프에서 시작 정점에서 목표까지 간선 수가 최소인 경로를 찾는 데 적합한 탐색은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "heap",
+   "existing_mcq_id": "heap:mcq:v1",
+   "tag": "concept",
+   "prompt": "힙(최소 힙)에서 O(1)로 확인할 수 있는 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "recursion",
+   "existing_mcq_id": "recursion:mcq:v1",
+   "tag": "concept",
+   "prompt": "재귀 함수에 반드시 필요한 요소는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "dynamic-programming",
+   "existing_mcq_id": "dynamic-programming:mcq:v1",
+   "tag": "concept",
+   "prompt": "동적 계획법이 효과적인 문제의 두 가지 특징은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "git-commit",
+   "existing_mcq_id": "git-commit:mcq:v1",
+   "tag": "concept",
+   "prompt": "커밋에 포함할 변경을 선택해 준비하는 Git 영역은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "git-merge",
+   "existing_mcq_id": "git-merge:mcq:v1",
+   "tag": "concept",
+   "prompt": "main이 feature 분기 이후 한 번도 변경되지 않았을 때 feature를 main에 병합하면 기본적으로 일어나는 일은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "git-rebase",
+   "existing_mcq_id": "git-rebase:mcq:v1",
+   "tag": "concept",
+   "prompt": "팀원들이 이미 pull 받아 사용 중인 공유 브랜치에 대한 일반적인 원칙은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "git-conflict",
+   "existing_mcq_id": "git-conflict:mcq:v1",
+   "tag": "concept",
+   "prompt": "충돌을 해결한 파일을 Git에 알리는 올바른 다음 단계는?",
+   "verdict": "borderline",
+   "note": "절차(다음 단계) 문항; concept로는 느슨함",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "unit-testing",
+   "existing_mcq_id": "unit-testing:mcq:v1",
+   "tag": "concept",
+   "prompt": "좋은 단위 테스트의 특징으로 알맞은 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "debugging",
+   "existing_mcq_id": "debugging:mcq:v1",
+   "tag": "concept",
+   "prompt": "버그를 고치기 전에 가장 먼저 해야 할 일은?",
+   "verdict": "borderline",
+   "note": "절차/원칙 문항(버그 수정 전 재현); concept 유지 가능",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "ci-basics",
+   "existing_mcq_id": "ci-basics:mcq:v1",
+   "tag": "concept",
+   "prompt": "CI 파이프라인이 PR마다 자동 실행되는 가장 큰 이점은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "mutex",
+   "existing_mcq_id": "mutex:mcq:v1",
+   "tag": "concept",
+   "prompt": "락을 사용할 때 예외가 발생해도 락이 반드시 해제되도록 하는 올바른 방법은?",
+   "verdict": "borderline",
+   "note": "올바른 사용 방식(with/try-finally) 문항; concept로는 느슨함",
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "atomic-operation",
+   "existing_mcq_id": "atomic-operation:mcq:v1",
+   "tag": "understanding",
+   "prompt": "두 스레드가 락 없이 공유 변수 x에 x = x + 1 을 각각 1000번 수행할 때 일반적으로 발생할 수 있는 일은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "deadlock",
+   "existing_mcq_id": "deadlock:mcq:v1",
+   "tag": "concept",
+   "prompt": "교착 상태를 예방하는 가장 단순하고 널리 쓰이는 규칙은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "optimistic-locking",
+   "existing_mcq_id": "optimistic-locking:mcq:v1",
+   "tag": "understanding",
+   "prompt": "낙관적 락에서 UPDATE 후 영향받은 행이 0개라면 의미하는 것은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "pessimistic-locking",
+   "existing_mcq_id": "pessimistic-locking:mcq:v1",
+   "tag": "concept",
+   "prompt": "비관적 락(SELECT FOR UPDATE)을 사용할 때 반드시 지켜야 할 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "thread-safety",
+   "existing_mcq_id": "thread-safety:mcq:v1",
+   "tag": "concept",
+   "prompt": "스레드 안전성을 확보하는 가장 간단한 방법에 해당하는 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "os-process",
+   "existing_mcq_id": "os-process:mcq:v1",
+   "tag": "understanding",
+   "prompt": "한 코어에서 여러 프로세스가 진행할 수 있는 이유는?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "os-virtual-memory",
+   "existing_mcq_id": "os-virtual-memory:mcq:v1",
+   "tag": "concept",
+   "prompt": "서로 다른 프로세스의 같은 가상 주소는 무엇을 의미하나요?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "os-files",
+   "existing_mcq_id": "os-files:mcq:v1",
+   "tag": "concept",
+   "prompt": "UNIX 파일과 디렉터리의 기본 역할은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "genai-subword",
+   "existing_mcq_id": "genai-subword:mcq:v1",
+   "tag": "understanding",
+   "prompt": "서브워드 방식이 드문 단어를 다루는 방법은?",
+   "verdict": "ok (대체: 개념형 문항 추가 후보 있음)",
+   "note": null,
+   "concept_form_candidate": true
+  },
+  {
+   "concept_id": "genai-transformer",
+   "existing_mcq_id": "genai-transformer:mcq:v1",
+   "tag": "concept",
+   "prompt": "원래 트랜스포머의 핵심 구조적 특징은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "genai-rag",
+   "existing_mcq_id": "genai-rag:mcq:v1",
+   "tag": "concept",
+   "prompt": "RAG가 결합하는 두 요소는?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "physical-feedback",
+   "existing_mcq_id": "physical-feedback:mcq:v1",
+   "tag": "concept",
+   "prompt": "피드백 제어 루프에서 센서 측정의 역할은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "physical-frames",
+   "existing_mcq_id": "physical-frames:mcq:v1",
+   "tag": "concept",
+   "prompt": "T_sb와 T_bc의 합성으로 T_sc를 얻는 식은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  },
+  {
+   "concept_id": "physical-sim2real",
+   "existing_mcq_id": "physical-sim2real:mcq:v1",
+   "tag": "concept",
+   "prompt": "원 논문의 도메인 무작위화가 바꾼 것은?",
+   "verdict": "ok",
+   "note": null,
+   "concept_form_candidate": false
+  }
+ ]
+}

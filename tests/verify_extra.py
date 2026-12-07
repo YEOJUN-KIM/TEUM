@@ -24,10 +24,20 @@ class ExtraLearning(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def base_day(self, n=5):
+    def correct_index(self, attempt_id):
+        with closing(sqlite3.connect(self.db)) as c:
+            c.row_factory = sqlite3.Row
+            row = c.execute("SELECT * FROM attempts WHERE id=?", (attempt_id,)).fetchone()
+        return self.store._attempt_lesson(row)["correct"]
+
+    def base_day(self, n=5, correct=True):
+        """Option order is shuffled per attempt, so index 0 is right only by chance; the intent mix then gives a
+        random tier (Again -> concept-only, nothing to extend). Answer deterministically instead."""
         for _ in range(n):
             cid = self.store.next_lesson()["theory"]["concept_id"]
-            self.store.answer(self.store.start_quiz(cid)["id"], 0)
+            aid = self.store.start_quiz(cid)["id"]
+            right = self.correct_index(aid)
+            self.store.answer(aid, right if correct else (right + 1) % 4)
 
     def finish(self, attempt):
         if attempt["kind"] == "mcq":
@@ -53,34 +63,98 @@ class ExtraLearning(unittest.TestCase):
             with self.assertRaises(ValueError): self.store.extra_start(bad, "review")
         with self.assertRaises(ValueError): self.store.extra_start(1, "bogus")
 
+    def assert_genuinely_exhausted(self):
+        """After an 'exhausted' end the pool really is empty: start is a normal empty state, adds no attempt/session."""
+        with closing(sqlite3.connect(self.db)) as c:
+            before = (c.execute("SELECT count(*) FROM attempts").fetchone()[0], c.execute("SELECT count(*) FROM extra_sessions").fetchone()[0])
+        self.assertEqual(self.store.extra_status()["available"]["review"], 0)
+        r = self.store.extra_start(5)
+        self.assertEqual((r["session"], r["done"], r["reason"], r["new_questions"]), (None, True, "exhausted", False))
+        with closing(sqlite3.connect(self.db)) as c:
+            self.assertEqual(before, (c.execute("SELECT count(*) FROM attempts").fetchone()[0], c.execute("SELECT count(*) FROM extra_sessions").fetchone()[0]))
+
     def test_quota_1_5_10_separate_stats_no_duplicate_questions(self):
+        # Concept-form (intent mix) serving: the eligible pool depends on which concepts the base day picked and on
+        # their approved intent supply, so the number of extra questions is bounded by the pool, never by a fixed 15.
         self.base_day()
         self.assertEqual(self.store.next_lesson()["stage"], "done")  # base default of 5 reached
-        base_before = self.store.stats()["base"]
-        self.assertEqual((base_before["graded"], self.store.stats()["extra"]["graded"]), (5, 0))
-        _, one, _ = self.run_session(1)
-        self.assertEqual(len(one), 1)
-        _, five, d5 = self.run_session(5)
-        self.assertEqual((len(five), d5["reason"]), (5, "quota"))
-        sid, ten, d10 = self.run_session(10)
-        # 5 concepts x 3 question kinds = 15 per day; 5 base + 1 + 5 already used -> only 4 left, never repeated
-        self.assertEqual((len(ten), d10["reason"]), (4, "exhausted"))
+        self.assertEqual((self.store.stats()["base"]["graded"], self.store.stats()["extra"]["graded"]), (5, 0))
+        total = 0
+        for quota in (1, 5, 10):
+            if not self.store.extra_status()["available"]["review"]:
+                break
+            sid, served, d = self.run_session(quota)
+            self.assertLessEqual(len(served), quota)
+            self.assertEqual(d["reason"], "quota" if len(served) == quota else "exhausted")
+            self.assertTrue(all(a["origin"] == "extra" for a in served))
+            total += len(served)
+        # Drain whatever is left (sessions never loop: each ends with quota or exhausted).
+        for _ in range(20):
+            if not self.store.extra_status()["available"]["review"]:
+                break
+            total += len(self.run_session(10)[1])
+        self.assert_genuinely_exhausted()
         s = self.store.stats()
         self.assertEqual(s["base"]["graded"], 5)           # base untouched by extra work
-        self.assertEqual(s["extra"]["graded"], 10)
-        self.assertEqual(s["graded"], 15)
+        self.assertEqual(s["extra"]["graded"], total)
+        self.assertEqual(s["graded"], 5 + total)
         self.assertEqual(s["daily_new_limit"], 5)
         with closing(sqlite3.connect(self.db)) as c:
             pairs = c.execute("SELECT concept_id,kind FROM attempts").fetchall()
-            self.assertEqual(len(pairs), len(set(pairs)))
-            self.assertEqual(c.execute("SELECT count(*) FROM attempts WHERE origin='extra'").fetchone()[0], 10)
+            self.assertEqual(len(pairs), len(set(pairs)))  # never repeated, never widened past the unique pool
+            self.assertEqual(c.execute("SELECT count(*) FROM attempts WHERE origin='extra'").fetchone()[0], total)
+            self.assertEqual(c.execute("SELECT count(*) FROM attempts WHERE status!='graded'").fetchone()[0], 0)
         self.assertEqual(self.store.next_lesson()["stage"], "done")  # extra never raises the base limit
+
+    def test_quota_larger_than_pool_ends_exhausted_without_skips(self):
+        self.base_day()
+        pool = self.store.extra_status()["available"]["review"]
+        sid, served, d = self.run_session(10)
+        self.assertGreaterEqual(len(served), min(pool, 10))   # at least the pool visible at start is served
+        self.assertEqual(d["reason"], "quota" if len(served) == 10 else "exhausted")
+        self.assertEqual(self.store.extra_next(sid)["done"], True)  # repeated calls stay a normal done response
+        with closing(sqlite3.connect(self.db)) as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM attempts WHERE extra_session=? AND status!='graded'", (sid,)).fetchone()[0], 0)
+
+    def test_empty_pool_after_study_is_empty_state_not_error(self):
+        self.base_day()
+        for _ in range(20):
+            if not self.store.extra_status()["available"]["review"]:
+                break
+            self.run_session(10)
+        self.assert_genuinely_exhausted()
+        import server
+        self.addCleanup(setattr, server, "store", server.store)
+        server.store = self.store
+        c = TestClient(server.app, base_url="http://127.0.0.1")
+        r = c.post("/api/extra/start", json={"quota": 5})
+        self.assertEqual((r.status_code, r.json()["reason"], r.json()["session"]), (200, "exhausted", None))
+        self.assertEqual(c.get("/api/extra").json()["available"], {"review": 0, "applied": 0})
+
+    def test_wrong_first_answers_stay_concept_only_no_fallback(self):
+        # Again / no understanding -> only concept-form questions may be offered; never widened to written/application.
+        self.base_day(correct=False)
+        with self.store.connect() as db:
+            for c, k in self.store._extra_pool(db, "review"):
+                self.assertTrue({i for i, qs in self.store._supply(c["id"]).items() for q in qs if q["kind"] == k} == {"concept"})
+        for _ in range(20):
+            if not self.store.extra_status()["available"]["review"]:
+                break
+            for a in self.run_session(10)[1]:
+                self.assertEqual(a["kind"], "mcq")
+        self.assert_genuinely_exhausted()
 
     def test_full_quota_10_when_pool_allows(self):
         self.base_day()
+        pool_before = self.store.extra_status()["available"]["review"]
         _, ten, d = self.run_session(10)
-        self.assertEqual((len(ten), d["reason"]), (10, "quota"))
-        self.assertEqual(len({(a["concept_id"], a["kind"]) for a in ten}), 10)
+        self.assertEqual(len({(a["concept_id"], a["kind"]) for a in ten}), len(ten))
+        if len(ten) == 10:
+            self.assertEqual(d["reason"], "quota")
+        else:  # the synthetic base day left fewer than 10 approved concept-form questions: end safely, no widening
+            self.assertEqual(d["reason"], "exhausted")
+            self.assertEqual(self.store.extra_status()["available"]["review"], 0)
+        self.assertGreaterEqual(len(ten), min(pool_before, 10))
 
     def test_applied_mode_only_application_questions(self):
         self.base_day(2)

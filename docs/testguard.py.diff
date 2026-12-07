@@ -1,0 +1,12 @@
+--- Study_Poc/tests/testguard.py	2026-12-07 09:05:34.780666200 +0900
++++ Study_Poc_cand_intent_mix_7c41e9d2/tests/testguard.py	2026-12-07 14:41:47.779462600 +0900
+@@ -13,6 +13,9 @@
+ for _p in (str(ROOT / "tools"), str(APP)):  # app modules (and maintenance tools) import as top-level modules
+     if _p not in sys.path:
+         sys.path.insert(0, _p)
++# Pre-intent suites assume every legacy concept can be introduced. Until concept-form candidates are approved, they run with
++# the explicit rollout escape hatch; tests/verify_intent_mix.py clears it to exercise the default 'hold' policy.
++os.environ.setdefault("STUDY_INTENT_GAP_POLICY", "serve_existing")
+ REAL = ROOT / "data" / "study.sqlite3"
+ _SAFE = tempfile.TemporaryDirectory(prefix="guard-", dir=ROOT / "data") if (ROOT / "data").exists() else None
+ if _SAFE:

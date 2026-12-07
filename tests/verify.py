@@ -72,7 +72,7 @@ class Checks(unittest.TestCase):
             db.execute("UPDATE cards SET fsrs=? WHERE id='transaction'",(c.to_json(),))
         adaptive=self.store.next_question()
         self.assertEqual(adaptive["concept_id"],"transaction")
-        self.assertEqual(adaptive["kind"],"application")  # high understanding uses applied review
+        self.assertEqual(adaptive["kind"],"written")  # one graded success is low evidence: understanding form, not yet applied
 
     def test_validation_and_wrong_answer(self):
         q=self.store.next_question()

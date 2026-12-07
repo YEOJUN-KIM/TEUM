@@ -261,6 +261,12 @@ def import_package(db, package):
 ACTIVE = ('approved', 'legacy_unreviewed')
 
 
+def serving_rank(q):
+    """Newest revision wins, but a supplemental concept-form MCQ (`<id>:mcq:concept-v<N>`) never replaces the main lineage
+    as the concept's default question (explicit practice, lesson view, fallback); it is reachable only via the intent mix."""
+    return (':mcq:concept-v' not in q['id'], q.get('revision', 1), q['id'])
+
+
 def is_active(concept):
     return concept['factual_review']['status'] in ACTIVE
 
@@ -270,7 +276,7 @@ def views(package):
     active = [c for c in package['concepts'] if is_active(c)]
     lessons = [dict(c['lesson']) for c in sorted(active, key=lambda c: (c['order'], c['id']))]
     by_id = {l['id']: l for l in lessons}
-    for q in sorted(package['questions'], key=lambda q: (q.get('revision', 1), q['id'])):
+    for q in sorted(package['questions'], key=serving_rank):
         if q['factual_review']['status'] not in ACTIVE or q['concept_id'] not in by_id:
             continue
         l = by_id[q['concept_id']]

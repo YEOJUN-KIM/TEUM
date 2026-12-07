@@ -172,15 +172,20 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual([catalog.adaptive_kind(n) for n in (1, 2, 3, 4)], ['mcq', 'mcq', 'written', 'application'])
         self.sql("UPDATE cards SET level=4 WHERE id='http'")  # unlearned and due remains ineligible
         self.assertTrue(self.store.problem_state('review')['done'])
-        for level, kind in ((1, 'mcq'), (2, 'mcq'), (3, 'written'), (4, 'application')):
+        # Level 4 right after a single success is still 'low' evidence: understanding (written), not yet practical.
+        for level, kind in ((1, 'mcq'), (2, 'mcq'), (3, 'written'), (4, 'written')):
             c = Card(); c.due = now() - timedelta(days=1)
-            self.sql("UPDATE cards SET reviews=1,first_seen=?,fsrs=?,level=? WHERE id='transaction'",
+            # Intent draw is keyed by (concept, reviews, last_review): fix last_review so the 25/5 written/application mix is deterministic.
+            self.sql("UPDATE cards SET reviews=1,first_seen=?,fsrs=?,level=?,last_review='2026-01-01T00:00:00+00:00' WHERE id='transaction'",
                      (now().isoformat(), c.to_json(), level))
             a = self.store.problem_state('review')['attempt']
             self.assertEqual(a['concept_id'], 'transaction')
             self.assertEqual(a['kind'], kind)
             if kind == 'mcq':
-                self.assertLessEqual(self.store.answer(a['id'], 0)['level'], 3)
+                # Option order is shuffled: index 0 is right only by chance, which randomly lifted the tier. Answer wrong on purpose.
+                with self.store.connect() as db:
+                    wrong = (self.store._attempt_lesson(db.execute('SELECT * FROM attempts WHERE id=?', (a['id'],)).fetchone())['correct'] + 1) % 4
+                self.assertEqual(self.store.answer(a['id'], wrong)['level'], 1)
             else:
                 self.store.answer(a['id'], 'fixture answer')
                 self.store.evaluate(a['id'], 4, 'fixture evaluation')

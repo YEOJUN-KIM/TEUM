@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fsrs import Card, Rating, Scheduler, State
 import catalog as content_catalog
+import intent as question_intent
 import refill
 import seedreview
 
@@ -146,7 +147,76 @@ class Store:
                    and q['factual_review']['status'] in ('approved', 'legacy_unreviewed')]
         if not choices:
             raise ValueError('No reviewed question available')
-        return sorted(choices, key=lambda q: (q.get('revision', 1), q['id']))[-1]
+        return sorted(choices, key=content_catalog.serving_rank)[-1]
+
+    # ---- question-intent mix (concept / understanding / practical); see app/intent.py ---------------------
+    def _supply(self, cid):
+        """{intent: [latest approved question per (kind, lineage)]}; unclassified mcq questions are omitted."""
+        doc = getattr(self, '_intent_doc', None) or question_intent.load()
+        self._intent_doc = doc
+        best = {}
+        for q in self.questions.values():
+            if q['concept_id'] != cid or q['factual_review']['status'] not in ('approved', 'legacy_unreviewed'):
+                continue
+            it = question_intent.intent_of(q, doc)
+            if it is None:
+                continue
+            key = (it, q['kind'])
+            if key not in best or (q.get('revision', 1), q['id']) > (best[key].get('revision', 1), best[key]['id']):
+                best[key] = q
+        out = {}
+        for (it, _), q in best.items():
+            out.setdefault(it, []).append(q)
+        return out
+
+    def _first_learning_blocked(self, cid, reviews):
+        """First learning is concept-form only; with no concept-form question the concept waits for content
+        (it is never quizzed with a situational question)."""
+        if reviews > 0 or question_intent.gap_policy() != 'hold':
+            return False
+        supply = self._supply(cid)
+        return bool(supply) and 'concept' not in supply
+
+    def _concept_tier(self, db, card):
+        levels = [r[0] for r in db.execute("SELECT level FROM attempts WHERE concept_id=? AND status='graded' AND level IS NOT NULL"
+                                           " ORDER BY completed,created", (card['id'],))]
+        fs = Card.from_json(card['fsrs'])
+        return question_intent.tier(levels, card['reviews'], fs.state == State.Review, fs.stability)
+
+    def _pick(self, db, card, kinds=None):
+        """Choose the question for a new attempt. Returns dict(question, tier, intent, fallback).
+        Pure read; the caller inserts the attempt (which then freezes the choice)."""
+        cid = card['id']
+        tier = self._concept_tier(db, card)
+        supply = self._supply(cid)
+        if kinds:
+            supply = {i: [q for q in qs if q['kind'] in kinds] for i, qs in supply.items()}
+            supply = {i: qs for i, qs in supply.items() if qs}
+        key = f"{cid}|{card['reviews']}|{card['last_review'] or ''}"
+        chosen = question_intent.choose_intent(tier, set(supply), key) if supply else None
+        if chosen:
+            rank = question_intent.format_rank(chosen, card['level'])
+            q = sorted(supply[chosen], key=lambda q: (rank.get(q['kind'], 9), q['id']))[0]
+            return {'question': q, 'tier': tier, 'intent': chosen, 'fallback': None}
+        # Unclassified content keeps the legacy ladder. A classified concept without supply for the learner's
+        # tier is only reachable for already-reviewed cards (first learning is held back earlier) and is flagged.
+        kind = (kinds or [None])[0] or content_catalog.adaptive_kind(card['level'])
+        q = self._question(cid, kind)
+        return {'question': q, 'tier': tier, 'intent': question_intent.intent_of(q, self._intent_doc),
+                'fallback': 'unclassified' if not self._supply(cid) else 'no_supply_for_tier'}
+
+    def intent_report(self):
+        """Read-only supply/tier overview for QA: which concepts lack concept-form (first-learning) questions."""
+        with self.connect() as db:
+            cards = {r['id']: dict(r) for r in db.execute('SELECT * FROM cards')}
+            active = [c['id'] for c in self.content_package['concepts'] if content_catalog.is_active(c)]
+            out = []
+            for cid in active:
+                s = self._supply(cid)
+                out.append({'concept_id': cid, 'tier': self._concept_tier(db, cards[cid]),
+                            'supply': {i: len(s.get(i, [])) for i in question_intent.INTENTS},
+                            'waiting_for_concept_question': self._first_learning_blocked(cid, cards[cid]['reviews'])})
+        return out
 
     def _attempt_lesson(self, attempt):
         a = dict(attempt)
@@ -305,14 +375,15 @@ class Store:
             raise ValueError("알 수 없는 문제입니다.")
         return self.public_attempt(a)
 
-    def _candidate(self, db, practice, concept_id):
+    def _candidate(self, db, practice, concept_id, gate=True):
         rows = [dict(r) for r in db.execute("SELECT * FROM cards")]
         t = now()
         day = t.astimezone(timezone(timedelta(hours=9))).date().isoformat()
         new_today = sum(bool(r["first_seen"] and datetime.fromisoformat(r["first_seen"]).astimezone(
             timezone(timedelta(hours=9))).date().isoformat() == day) for r in rows)
         active = {c['id'] for c in self.content_package['concepts'] if c['factual_review']['status'] in ('approved', 'legacy_unreviewed')}
-        candidates = [r for r in rows if r['id'] in active and (not concept_id or r["id"] == concept_id)]
+        candidates = [r for r in rows if r['id'] in active and (not concept_id or r["id"] == concept_id)
+                      and not (gate and self._first_learning_blocked(r['id'], r['reviews']))]
         limit = self.settings(db)["daily_new_limit"]
         if not practice:
             learned = self._learned_ids(db)
@@ -342,15 +413,16 @@ class Store:
             if open_row:
                 return self.public_attempt(open_row)
             t = now()
-            c = self._candidate(db, practice, concept_id)
+            c = self._candidate(db, practice, concept_id, gate=not kind)  # a self-chosen practice kind is never gated
             if not c:
                 return {"done": True, "message": "오늘 예정된 학습을 마쳤습니다. 자유 연습은 계속할 수 있습니다."}
             l = self.BY_ID[c["id"]]
-            chosen = kind or content_catalog.adaptive_kind(c["level"])
-            q = l["question"] if chosen == "mcq" else l[chosen]
+            # An explicit practice kind is honoured as before; otherwise the intent mix chooses the question.
+            question = self._question(c["id"], kind) if kind else self._pick(db, c)["question"]
+            chosen, q = question["kind"], question["prompt"]
             aid = str(uuid.uuid4())
             db.execute("INSERT INTO attempts(id,concept_id,kind,question,status,created,card_version,question_id) VALUES (?,?,?,?,?,?,?,?)",
-                       (aid, c["id"], chosen, q, "open", t.isoformat(), c["reviews"], self._question(c["id"], chosen)["id"]))
+                       (aid, c["id"], chosen, q, "open", t.isoformat(), c["reviews"], question["id"]))
             self._freeze_attempt(db, aid)
             return self.public_attempt(db.execute("SELECT * FROM attempts WHERE id=?", (aid,)).fetchone())
 
@@ -386,8 +458,15 @@ class Store:
             elif mode == "applied":
                 kinds = ["application"]
             else:
-                first = content_catalog.adaptive_kind(r["level"])
+                first = self._pick(db, r)["question"]["kind"]
                 kinds = [first] + [k for k in KINDS if k != first]
+                # Classified concepts: only kinds whose intent has a positive weight at the learner's tier
+                # (e.g. Again/none = concept only). Exhausted -> skip the concept, never widen the intent.
+                supply = self._supply(r["id"])
+                if supply:
+                    w = dict(zip(question_intent.INTENTS, question_intent.RATIOS[self._concept_tier(db, r)]))
+                    allowed = {q["kind"] for i, qs in supply.items() if w.get(i) for q in qs}
+                    kinds = [k for k in kinds if k in allowed]
             for k in kinds:
                 if (r["id"], k) not in used:
                     pool.append((r, k))
@@ -402,7 +481,14 @@ class Store:
             raise ValueError("알 수 없는 추가 학습 유형입니다.")
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._sync_content(db)
             if not self._extra_pool(db, mode):
+                if mode == "review" and self._learned_ids(db):
+                    # Studied concepts exist but every eligible question was already used today: a normal empty
+                    # state, not an error. No session is created and no question is ever supplied/widened.
+                    return {"session": None, "done": True, "reason": "exhausted", "new_questions": False,
+                            "message": "오늘 더 낼 수 있는 복습 문제가 없습니다(같은 문제는 하루에 다시 내지 않으며, 새 문제는 추가되지 않았습니다).",
+                            **self._extra_overview(db)}
                 raise ValueError({"new": "기본 신규 한도를 채운 뒤 남은 새 개념이 있을 때만 가능합니다(현재 없음).",
                                   "applied": "먼저 기본 학습으로 개념을 하나 이상 학습해야 하며, 오늘 쓰지 않은 응용 문제가 필요합니다.",
                                   "review": "오늘 더 낼 수 있는 복습 문제가 없습니다."}[mode])
@@ -415,6 +501,7 @@ class Store:
     def extra_next(self, session_id):
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._sync_content(db)
             sess = db.execute("SELECT * FROM extra_sessions WHERE id=?", (session_id,)).fetchone()
             if not sess:
                 raise ValueError("알 수 없는 추가 학습 세션입니다.")
@@ -437,10 +524,10 @@ class Store:
                         "message": "오늘 더 낼 수 있는 새 문제가 없습니다(같은 문제는 하루에 다시 내지 않습니다)."}
             c, kind = pool[0]
             l = self.BY_ID[c["id"]]
-            q = l["question"] if kind == "mcq" else l[kind]
+            question = self._pick(db, c, kinds=[kind])["question"]
             aid = str(uuid.uuid4())
             db.execute("INSERT INTO attempts(id,concept_id,kind,question,status,created,card_version,origin,extra_session,question_id)"
-                       " VALUES (?,?,?,?,?,?,?,?,?,?)", (aid, c["id"], kind, q, "open", now().isoformat(), c["reviews"], "extra", session_id, self._question(c["id"], kind)["id"]))
+                       " VALUES (?,?,?,?,?,?,?,?,?,?)", (aid, c["id"], kind, question["prompt"], "open", now().isoformat(), c["reviews"], "extra", session_id, question["id"]))
             self._freeze_attempt(db, aid)
             return {"session": self._session_view(db, sess),
                     "attempt": self.public_attempt(db.execute("SELECT * FROM attempts WHERE id=?", (aid,)).fetchone())}
@@ -457,8 +544,11 @@ class Store:
             sessions = [self._session_view(db, r) for r in db.execute(
                 "SELECT * FROM extra_sessions WHERE day=? ORDER BY created", (day,))]
             session = next((x for x in sessions if x["id"] == session_id), None) if session_id else (sessions[-1] if sessions else None)
-            return {"quotas": list(EXTRA_QUOTAS), "modes": list(EXTRA_MODES), "session": session,
-                    "available": {m: len(self._extra_pool(db, m)) for m in EXTRA_MODES}}
+            return {"session": session, **self._extra_overview(db)}
+
+    def _extra_overview(self, db):
+        return {"quotas": list(EXTRA_QUOTAS), "modes": list(EXTRA_MODES),
+                "available": {m: len(self._extra_pool(db, m)) for m in EXTRA_MODES}}
 
     def theory(self, concept_id):
         if concept_id not in self.BY_ID:
@@ -691,7 +781,8 @@ class Store:
         priorities = dict(db.execute('SELECT target,priority FROM curriculum_priorities'))
         # A legacy open/pending question may attach to its concept's first theory batch;
         # problem_state reuses that exact attempt after the explicit quiz gate.
-        return content_catalog.select_new(self.content_package, cards, self._learned_ids(db), seen, priorities)
+        picks = content_catalog.select_new(self.content_package, cards, self._learned_ids(db), seen, priorities)
+        return [cid for cid in picks if not self._first_learning_blocked(cid, cards[cid]['reviews'])]
 
     def _create_batch(self, db):
         day = now().astimezone(KST).date().isoformat()
@@ -736,6 +827,7 @@ class Store:
         """Today is theory only, even when legacy questions or a batch quiz are pending."""
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            self._sync_content(db)
             b = db.execute("SELECT * FROM batches WHERE phase='theory' AND EXISTS (SELECT 1 FROM batch_items i WHERE i.batch_id=batches.id AND (i.theory IS NULL OR i.theory='review_easy')) ORDER BY created,id LIMIT 1").fetchone()
             if b is None:
                 bid = self._create_batch(db)
@@ -848,17 +940,24 @@ class Store:
         counts['day'] = day
         return queue, counts
 
+    def _queue_blocked(self, db, q):
+        row = db.execute('SELECT reviews FROM cards WHERE id=?', (q['concept_id'],)).fetchone()
+        return bool(row) and self._first_learning_blocked(q['concept_id'], row['reviews'])
+
     def problem_state(self, mode="unified"):
         """Resume first, then completed theory batches, overdue reviews, today's reviews."""
         if mode not in ('unified', 'today', 'review'):
             raise ValueError('알 수 없는 문제 선택입니다.')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            self._sync_content(db)
             queue, counts = self._problem_queue(db)
+            counts['content_needed'] = sum(not q['attempt'] and self._queue_blocked(db, q) for q in queue)
             # Complete only batches whose immutable attempts actually finished.
             db.execute("UPDATE batches SET phase='done',completed=COALESCE(completed,?) WHERE phase!='done' AND EXISTS (SELECT 1 FROM batch_items WHERE batch_id=batches.id) AND NOT EXISTS (SELECT 1 FROM batch_items i LEFT JOIN attempts a ON a.id=i.attempt_id WHERE i.batch_id=batches.id AND (a.status IS NULL OR a.status!='graded'))", (now().isoformat(),))
             resumed = sorted((q for q in queue if q['attempt'] and q['attempt']['status'] == 'open'), key=lambda q: (q['attempt']['created'], q['attempt']['id']))
-            ready = [q for q in queue if not q['attempt'] and not q.get('waiting') and not q.get('deferred')]
+            ready = [q for q in queue if not q['attempt'] and not q.get('waiting') and not q.get('deferred')
+                     and not self._queue_blocked(db, q)]
             ready.sort(key=lambda q: {'new': 0, 'overdue': 1, 'today': 2, 'relearning': 3}[q['kind']])
             pending = [q for q in queue if q['attempt'] and q['attempt']['status'] == 'pending']
             q = (resumed or ready or pending or [None])[0]
@@ -872,8 +971,8 @@ class Store:
             att = q['attempt']
             if att is None:
                 c = db.execute('SELECT * FROM cards WHERE id=?', (q['concept_id'],)).fetchone()
-                kind = content_catalog.adaptive_kind(c['level'])
-                question = self._question(c['id'], kind)
+                question = self._pick(db, dict(c))['question']
+                kind = question['kind']
                 aid = str(uuid.uuid4())
                 db.execute('INSERT INTO attempts(id,concept_id,kind,question,status,created,card_version,question_id) VALUES (?,?,?,?,?,?,?,?)',
                            (aid, c['id'], kind, question['prompt'], 'open', now().isoformat(), c['reviews'], question['id']))

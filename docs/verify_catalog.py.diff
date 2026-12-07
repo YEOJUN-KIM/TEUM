@@ -1,0 +1,12 @@
+--- Study_Poc/tests/verify_catalog.py	2026-12-07 09:05:34.792831200 +0900
++++ Study_Poc_cand_intent_mix_7c41e9d2/tests/verify_catalog.py	2026-12-07 14:37:51.059512600 +0900
+@@ -172,7 +172,8 @@
+         self.assertEqual([catalog.adaptive_kind(n) for n in (1, 2, 3, 4)], ['mcq', 'mcq', 'written', 'application'])
+         self.sql("UPDATE cards SET level=4 WHERE id='http'")  # unlearned and due remains ineligible
+         self.assertTrue(self.store.problem_state('review')['done'])
+-        for level, kind in ((1, 'mcq'), (2, 'mcq'), (3, 'written'), (4, 'application')):
++        # Level 4 right after a single success is still 'low' evidence: understanding (written), not yet practical.
++        for level, kind in ((1, 'mcq'), (2, 'mcq'), (3, 'written'), (4, 'written')):
+             c = Card(); c.due = now() - timedelta(days=1)
+             self.sql("UPDATE cards SET reviews=1,first_seen=?,fsrs=?,level=? WHERE id='transaction'",
+                      (now().isoformat(), c.to_json(), level))

@@ -1,0 +1,11 @@
+--- Study_Poc/tests/verify.py	2026-12-07 09:05:34.790317500 +0900
++++ Study_Poc_cand_intent_mix_7c41e9d2/tests/verify.py	2026-12-07 14:37:51.061055500 +0900
+@@ -72,7 +72,7 @@
+             db.execute("UPDATE cards SET fsrs=? WHERE id='transaction'",(c.to_json(),))
+         adaptive=self.store.next_question()
+         self.assertEqual(adaptive["concept_id"],"transaction")
+-        self.assertEqual(adaptive["kind"],"application")  # high understanding uses applied review
++        self.assertEqual(adaptive["kind"],"written")  # one graded success is low evidence: understanding form, not yet applied
+ 
+     def test_validation_and_wrong_answer(self):
+         q=self.store.next_question()
