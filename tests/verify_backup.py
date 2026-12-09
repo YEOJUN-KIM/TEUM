@@ -103,7 +103,9 @@ class RoundTrip(Base):
         self.assertEqual(p["restore"]["replaces"]["attempts"], {"local": 0, "backup": n_attempts})
         res = backup.apply(fresh, p["preview_id"], "restore", confirm=True)
         self.assertEqual(self.snap(fresh), self.snap(self.store))      # exact, incl. FSRS JSON strings
-        self.assertEqual(fresh.settings()["daily_new_limit"], 7)
+        self.assertEqual(fresh.settings()["daily_new_limit"], 5)  # effective admission is fixed; the stored 7 round-trips
+        with closing(sqlite3.connect(fresh.path)) as c:
+            self.assertEqual(c.execute("SELECT value FROM settings WHERE key='daily_new_limit'").fetchone()[0], "7")
         self.assertEqual(fresh.stats()["extra"]["graded"], self.store.stats()["extra"]["graded"])
         self.assertEqual(res["counts"], backup.counts_of(self.snap(self.store)))
         self.assertEqual(fresh.catalog(), self.store.catalog())

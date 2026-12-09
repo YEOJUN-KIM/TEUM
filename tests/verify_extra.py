@@ -187,12 +187,11 @@ class ExtraLearning(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as c:
             c.execute("INSERT INTO settings(key,value) VALUES ('daily_new_limit','2')")
             c.commit()
-        self.assertEqual(self.store.stats()["daily_new_limit"], 2)
+        self.assertEqual(self.store.stats()["daily_new_limit"], 5)  # legacy stored 2 is treated as the fixed 5
         self.base_day(1)
         with self.assertRaises(ValueError): self.store.extra_start(1, "new")  # base limit not reached yet
         self.base_day(1)
-        self.assertEqual(self.store.next_lesson()["stage"], "done")           # base limit 2 respected
-        with self.assertRaises(ValueError): self.store.extra_start(5, "new")
+        with self.assertRaises(ValueError): self.store.extra_start(5, "new")  # problem-extra never serves new concepts
         self.assertEqual(self.store.stats()["base"]["graded"], 2)
 
     def test_open_other_question_blocks_extra_and_session_validation(self):

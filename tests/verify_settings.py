@@ -53,17 +53,20 @@ class SettingsRelearning(unittest.TestCase):
 
     def test_settings_bounds_api_persistence_reset_and_batch(self):
         self.assertEqual(self.s.settings(),SETTING_DEFAULTS)
+        with self.assertRaises(ValueError):self.s.save_settings(dict(daily_new_limit=1))  # review limit required
         for n,r in [(-1,None),(31,None),(True,None),(1,0),(1,1001),(1,True),(1,2.5)]:
             with self.assertRaises(ValueError):self.s.save_settings(dict(daily_new_limit=n,daily_review_limit=r))
-        self.s.save_settings(dict(daily_new_limit=0,daily_review_limit=2))
-        self.assertEqual(self.s.study_state()['stage'],'done')
-        self.s.save_settings(dict(daily_new_limit=8,daily_review_limit=None))
-        initial=self.s.study_state();self.assertEqual(initial['batch']['total'],8)
+        self.s.save_settings(dict(daily_review_limit=2))
+        self.assertEqual(self.s.settings(),dict(daily_new_limit=5,daily_review_limit=2))
+        self.s.save_settings(dict(daily_new_limit=0,daily_review_limit=None))  # legacy key: validated, ignored
+        initial=self.s.study_state();self.assertEqual(initial['batch']['total'],5)
         self.s.save_settings(dict(daily_new_limit=1,daily_review_limit=3))
-        self.assertEqual(Store(self.s.path).study_state()['batch'],initial['batch'])
+        self.assertEqual(Store(self.s.path).study_state()['batch']['id'],initial['batch']['id'])
+        self.assertEqual(Store(self.s.path).study_state()['batch']['total'],5)
         with patch.object(server,'store',self.s):
             client=TestClient(server.app)
-            self.assertEqual(client.get('/api/settings').json()['daily_new_limit'],1)
+            self.assertEqual(client.get('/api/settings').json(),dict(daily_new_limit=5,daily_review_limit=3))
+            self.assertEqual(client.post('/api/settings',json=dict(daily_review_limit=4)).json()['daily_review_limit'],4)
             for body in [dict(daily_new_limit=2,daily_review_limit=False),dict(daily_new_limit=1,daily_review_limit=None,retention=.8)]:
                 self.assertEqual(client.post('/api/settings',json=body).status_code,422)
             self.assertEqual(client.post('/api/settings',json=dict(daily_new_limit=30,daily_review_limit=1000)).status_code,200)
@@ -97,13 +100,15 @@ class SettingsRelearning(unittest.TestCase):
         self.assertEqual(self.s.problem_state()['stage'],'done')
 
     def test_learning_steps_new_first_no_starvation_and_future_batch(self):
-        self.s.save_settings(dict(daily_new_limit=2,daily_review_limit=1))
+        self.s.save_settings(dict(daily_review_limit=1))
         self.learned('http',7);self.learned('dns',3)
         self.theory()
         first=self.s.problem_state();self.assertEqual(first['kind'],'new')
         failed=self.grade(first,1)
         self.clock+=timedelta(minutes=2)
         second=self.s.problem_state();self.assertEqual(second['kind'],'new');self.grade(second)
+        for _ in range(3):  # the fixed batch holds 5 new concepts; all of them precede reviews
+            nxt=self.s.problem_state();self.assertEqual(nxt['kind'],'new');self.grade(nxt)
         review=self.s.problem_state();self.assertEqual(review['kind'],'overdue');self.grade(review,1)
         st=self.s.problem_state();self.assertEqual(st['kind'],'relearning')
         self.assertEqual(st['attempt']['concept_id'],first['attempt']['concept_id'])
@@ -149,8 +154,10 @@ class SettingsRelearning(unittest.TestCase):
         legacy=Store(path)
         with legacy.connect() as db:
             history=[tuple(r) for r in db.execute("SELECT id,answer,status,level,feedback,completed FROM attempts ORDER BY id")]
-        legacy.save_settings(dict(daily_new_limit=0,daily_review_limit=4))
-        self.assertEqual(Store(path).settings()['daily_new_limit'],0)
+        with legacy.connect() as db:db.execute("INSERT OR REPLACE INTO settings(key,value) VALUES ('daily_new_limit','10')")
+        legacy.save_settings(dict(daily_review_limit=4))
+        self.assertEqual(Store(path).settings(),dict(daily_new_limit=5,daily_review_limit=4))
+        with legacy.connect() as db:self.assertEqual(db.execute("SELECT value FROM settings WHERE key='daily_new_limit'").fetchone()[0],'10')
         with legacy.connect() as db:
             self.assertEqual(history,[tuple(r) for r in db.execute("SELECT id,answer,status,level,feedback,completed FROM attempts ORDER BY id")])
         self.learned('http',2,3)

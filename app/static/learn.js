@@ -88,7 +88,16 @@ function renderQuizGate(s) {
   const list = el('ul', undefined, 'concept-list');
   for (const c of b.concepts) list.append(el('li', c.title));
   d.append(list, el('p', b.phase==='done' ? '새 개념의 첫 문제를 마쳤어요.' : '문제 풀기에서 방금 배운 개념을 확인할 수 있어요.', 'note'));
-  d.append(button('문제 풀기로 이동', () => switchView('problems')));
+  const actions = el('div', undefined, 'gate-actions');
+  actions.append(button('문제 풀기로 이동', () => switchView('problems')));
+  const x = b.extra_new;
+  if (x) {
+    const more = button('추가 새 학습', async () => { const r = await api('batch/extra', {after_batch_id: b.id}); renderStudy(r); if (r.message) notice(r.message); await stats(); }, 'secondary');
+    more.id = 'extra-new'; more.disabled = !x.available; more.title = x.message;
+    actions.append(more);
+  }
+  d.append(actions);
+  if (x && !x.available) d.append(el('p', x.message, 'note extra-new-note'));
   content.append(d);
 }
 
@@ -100,7 +109,7 @@ function showProblem(s) {
   else {const d=el('article',undefined,'card empty');d.append(el('h2',s.stage==='waiting'?'다음 학습·재학습 대기':s.stage==='limited'?'오늘 복습 한도 도달':s.extra_allowed?'필수 문제 완료':'예정된 복습 완료'),el('p',s.message,'note'));if(s.next_due)d.append(el('p','다음 예정 · '+reviewDate(s.next_due)+' (한국 시간)','next-due'));if(s.stage==='waiting'||s.stage==='limited')d.append(button('다시 확인',nextProblem),button('설정 열기',()=>switchView('settings'),'secondary'));if(s.extra_allowed)d.append(button('추가 연습 (선택)',async()=>content.replaceChildren(await extraPanel()),'secondary'));content.replaceChildren(d);}
   problemProgress(s.counts);
 }
-function problemProgress(c){if(!c||view!=='problems')return;content.querySelector('.problem-progress')?.remove();const part=[`새 문제 ${c.new}`,`기한 지난 복습 ${c.overdue}`,`오늘 복습 ${c.today}`,`학습·재학습 ${c.relearning||0}${c.waiting?` (시간 대기 ${c.waiting})`:''}`];const p=el('p',`남은 필수 ${c.remaining} (${part.join(' · ')})${c.pending>0?` · AI 평가 대기 ${c.pending}`:''}${c.deferred>0?` · 한도로 미룬 복습 ${c.deferred}`:''}`,'note problem-progress');if(c.theory_incomplete)p.append(el('span',' · 오늘 묶음의 새 문제는 오늘 이론을 모두 확인한 뒤 나옵니다.'));content.prepend(p);}
+function problemProgress(c){if(!c||view!=='problems')return;content.querySelector('.problem-progress')?.remove();const box=el('div',undefined,'problem-progress');box.setAttribute('role','group');box.setAttribute('aria-label',`새 문제 ${c.new}개, 남은 문제 ${c.remaining}개`);box.append(statCard('새 문제',c.new,'개'),statCard('남은 문제',c.remaining,'개'));content.prepend(box);}
 async function nextProblem(){clearInterval(timer);timer=null;showProblem(await api('problems',{}));await stats();}
 
 // ---------------------------------------------------------------- tutor

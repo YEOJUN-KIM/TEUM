@@ -16,6 +16,9 @@ APP = Path(__file__).resolve().parent  # app/ (code, static/, seeds/)
 ROOT = APP.parent  # project root (data/ lives here)
 SCHEMA_VERSION = 6  # v6 freezes options per new attempt; old attempts remain byte-for-byte usable.
 SETTING_DEFAULTS = {"daily_new_limit": 5, "daily_review_limit": None}
+# Fixed admission size of every new-theory batch. A stored legacy daily_new_limit (e.g. 10) stays in the DB
+# untouched (backup/restore round-trips it) but is never used for admission any more.
+NEW_BATCH_SIZE = 5
 EXTRA_QUOTAS = (1, 5, 10)
 EXTRA_MODES = ("review", "applied")
 KINDS = ("mcq", "written", "application")
@@ -297,6 +300,7 @@ class Store:
             for r in d.execute("SELECT key,value FROM settings"):
                 if r["key"] in SETTING_DEFAULTS:
                     out[r["key"]] = json.loads(r["value"])
+            out["daily_new_limit"] = NEW_BATCH_SIZE
             return out
         if db is not None:
             return read(db)
@@ -305,9 +309,10 @@ class Store:
 
     @staticmethod
     def validate_settings(values):
-        if not isinstance(values, dict) or set(values) != set(SETTING_DEFAULTS):
+        # daily_new_limit is a legacy key: still accepted from old clients, validated, never persisted.
+        if not isinstance(values, dict) or 'daily_review_limit' not in values or not set(values) <= set(SETTING_DEFAULTS):
             raise ValueError('학습 설정 항목을 확인해 주세요.')
-        n, r = values['daily_new_limit'], values['daily_review_limit']
+        n, r = values.get('daily_new_limit', NEW_BATCH_SIZE), values['daily_review_limit']
         if type(n) is not int or not 0 <= n <= 30:
             raise ValueError('하루 새 개념은 0~30의 정수여야 합니다.')
         if r is not None and (type(r) is not int or not 1 <= r <= 1000):
@@ -318,10 +323,9 @@ class Store:
         values = self.validate_settings(values)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            for k, v in values.items():
-                db.execute('INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
-                           (k, json.dumps(v)))
-        return values
+            db.execute('INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+                       ('daily_review_limit', json.dumps(values['daily_review_limit'])))
+            return self.settings(db)
 
     @contextmanager
     def connect(self):
@@ -740,6 +744,13 @@ class Store:
             b = db.execute("SELECT * FROM batches WHERE day=? ORDER BY created DESC LIMIT 1", (day,)).fetchone()
             daily = self._batch_view(db, b, self._batch_rows(db, b["id"])) if b else None
             remaining = len(self._unseen(db))
+            # Read-only: distinct concepts whose theory is still unconfirmed in unfinished theory batches
+            # (previous days included), plus today's admission size while today's batch is not created yet.
+            pend = self._pending_theory(db)
+            if not db.execute("SELECT 1 FROM batches WHERE day=?", (day,)).fetchone():
+                new_today = sum(bool(r[0] and self._kst_day(r[0]) == day) for r in db.execute("SELECT first_seen FROM cards"))
+                pend |= set(self._unseen(db)[:max(limit - new_today, 0)])
+            theory_remaining = len(pend)
             problems = self._problem_queue(db)[1]
         today = [r for r in today if self._kst_day(r["created"]) == day]
         part = lambda o: {"graded": split.get((o, "graded"), 0), "pending": split.get((o, "pending"), 0),
@@ -753,6 +764,7 @@ class Store:
                 "daily_theory_done": daily["theory_done"] if daily else 0,
                 "daily_theory_total": daily["total"] if daily else limit,
                 "remaining_catalog": remaining,
+                "theory_remaining": theory_remaining,
                 "app_ai_calls": ai_calls, "paid_api_calls": 0,
                 "ai_status": "외부 Instant 직접 호출 미연결 · 가져온 평가의 모델 출처는 확인되지 않음"}
 
@@ -784,13 +796,25 @@ class Store:
         picks = content_catalog.select_new(self.content_package, cards, self._learned_ids(db), seen, priorities)
         return [cid for cid in picks if not self._first_learning_blocked(cid, cards[cid]['reviews'])]
 
-    def _create_batch(self, db):
+    def _pending_theory(self, db):
+        """Concepts whose theory is still unconfirmed in unfinished theory batches (any day)."""
+        return {r[0] for r in db.execute("SELECT i.concept_id FROM batch_items i JOIN batches b ON b.id=i.batch_id "
+                                         "WHERE b.phase='theory' AND (i.theory IS NULL OR i.theory='review_easy')")}
+
+    def _create_batch(self, db, extra=False):
+        """Daily batch (once per KST day, NEW_BATCH_SIZE minus concepts first-seen today) or, with extra=True, an
+        explicitly requested additional batch of up to NEW_BATCH_SIZE unseen concepts."""
         day = now().astimezone(KST).date().isoformat()
-        if db.execute("SELECT 1 FROM batches WHERE day=?", (day,)).fetchone():
+        if not extra and db.execute("SELECT 1 FROM batches WHERE day=?", (day,)).fetchone():
             return None  # one daily batch per KST day
-        rows = [dict(r) for r in db.execute("SELECT * FROM cards")]
-        new_today = sum(bool(r["first_seen"] and self._kst_day(r["first_seen"]) == day) for r in rows)
-        size = max(self.settings(db)["daily_new_limit"] - new_today, 0)
+        if extra:
+            if self._pending_theory(db):
+                return None  # never stack a new batch on top of unfinished theory
+            size = NEW_BATCH_SIZE
+        else:
+            rows = [dict(r) for r in db.execute("SELECT * FROM cards")]
+            new_today = sum(bool(r["first_seen"] and self._kst_day(r["first_seen"]) == day) for r in rows)
+            size = max(NEW_BATCH_SIZE - new_today, 0)
         picks = self._unseen(db)[:size]
         if not picks:
             return None
@@ -823,18 +847,21 @@ class Store:
                 | {r[0] for r in db.execute("SELECT concept_id FROM attempts WHERE status='graded'")}
                 | {r[0] for r in db.execute("SELECT id FROM cards WHERE reviews>0 AND first_seen IS NOT NULL")})
 
-    def study_state(self):
-        """Today is theory only, even when legacy questions or a batch quiz are pending."""
+    def study_state(self, create=True):
+        """Today is theory only, even when legacy questions or a batch quiz are pending.
+        create=False never admits the daily batch (used by rejected explicit requests: no side effects)."""
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             self._sync_content(db)
             b = db.execute("SELECT * FROM batches WHERE phase='theory' AND EXISTS (SELECT 1 FROM batch_items i WHERE i.batch_id=batches.id AND (i.theory IS NULL OR i.theory='review_easy')) ORDER BY created,id LIMIT 1").fetchone()
-            if b is None:
+            if b is None and create:
                 bid = self._create_batch(db)
                 b = db.execute("SELECT * FROM batches WHERE id=?", (bid,)).fetchone() if bid else None
             if b is None:
-                b = db.execute("SELECT * FROM batches WHERE day=? ORDER BY created DESC LIMIT 1",
+                b = db.execute("SELECT * FROM batches WHERE day=? ORDER BY created DESC,rowid DESC LIMIT 1",
                                (now().astimezone(KST).date().isoformat(),)).fetchone()
+            if b is None:  # nothing today (e.g. previous day finished, today's admission is 0): show the latest gate
+                b = db.execute("SELECT * FROM batches ORDER BY created DESC,rowid DESC LIMIT 1").fetchone()
             if b is None:
                 return {"stage": "done", "message": "오늘 확인할 새 이론이 없습니다."}
             items = self._batch_rows(db, b["id"])
@@ -845,7 +872,36 @@ class Store:
                 return {"stage": "theory", "batch": view,
                         "theory": self._theory_payload(cur["concept_id"], cur["theory"] == "review_easy"),
                         "easy_shown": cur["theory"] == "review_easy"}
+            view["extra_new"] = self._extra_new_status(db)
             return {"stage": "quiz_gate", "batch": view}
+
+    def _extra_new_status(self, db):
+        if self._pending_theory(db):
+            return {"available": False, "count": 0, "reason": "unfinished", "message": "아직 확인하지 않은 이론 묶음이 있습니다."}
+        n = min(NEW_BATCH_SIZE, len(self._unseen(db)))
+        if not n:
+            return {"available": False, "count": 0, "reason": "exhausted", "message": "지금 추가할 수 있는 새 개념이 없습니다."}
+        return {"available": True, "count": n, "reason": None, "message": f"새 개념 {n}개를 이론 묶음으로 추가합니다."}
+
+    def extra_new_batch(self, after_batch_id=None):
+        """Explicit 'additional new learning'. Atomic under BEGIN IMMEDIATE; a stale/duplicate/retried request (the
+        latest batch is no longer the one the client saw, or theory is unfinished) creates nothing."""
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._sync_content(db)
+            latest = db.execute("SELECT id FROM batches ORDER BY created DESC,rowid DESC LIMIT 1").fetchone()
+            created, msg = False, ""
+            if self._pending_theory(db):
+                msg = "이미 진행 중인 이론 묶음이 있어 새로 만들지 않았습니다."
+            elif (latest["id"] if latest else None) != after_batch_id:
+                msg = "이미 처리된 요청입니다. 현재 상태를 다시 불러왔습니다."
+            elif not self._unseen(db):
+                msg = "지금 추가할 수 있는 새 개념이 없습니다."
+            else:
+                created = self._create_batch(db, extra=True) is not None  # explicit request: full 5, not 5 - first_seen today
+                msg = "" if created else "지금 추가할 수 있는 새 개념이 없습니다."
+        state = self.study_state(create=created)
+        return {**state, "created": created, "message": msg or state.get("message", "")}
 
     def _problem_queue(self, db):
         """Derive obligations without changing cards. Limits affect admission, never backlog.

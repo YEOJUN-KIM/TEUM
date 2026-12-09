@@ -81,7 +81,6 @@ nav button{color:#4a5f4e}nav .active{color:#2c5236}
   .theory-card .feedback p,.theory-card .note,.concept-summary{max-width:46rem}
   .theory-actions{position:sticky;bottom:0;z-index:2;background:#fffef9;margin-top:6px;padding:10px 0 8px;border-top:1px solid #dfe5db}
   .dict-list{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:1200px){.stats:has(.stat:nth-child(7):last-child){grid-template-columns:repeat(7,minmax(0,1fr))}.stats:has(.stat:nth-child(7):last-child) .stat,.stats:has(.stat:nth-child(7):last-child) .stat:nth-child(n+5){grid-column:auto}}
 @media(min-width:1300px){
@@ -414,3 +413,37 @@ html[data-theme=dark] .wk-legend{color:#b2c4b5}html[data-theme=dark] .wk-area>b{
 @media(min-width:1100px){.set-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 @media(max-width:360px){.set-row{flex-wrap:wrap}}
 .set-row+.set-field{margin-top:12px}
+/* problems: two compact summary cards (same look as .stat) */
+.problem-progress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.problem-progress .stat{min-width:0;padding:10px 16px}
+.problem-progress .stat small{display:block}
+@media(max-width:360px){.problem-progress{gap:8px}.problem-progress .stat{padding:8px 10px}}
+/* light mode: slightly softer surfaces, text contrast kept >= AA */
+html:not([data-theme=dark]){--ink-soft:#4f6153}
+html:not([data-theme=dark]),html:not([data-theme=dark]) body{background:#f1f3ec}
+html:not([data-theme=dark]) .card{background:#fbfbf5;border-color:#d8dfd1;box-shadow:0 5px 18px #263d270c}
+html:not([data-theme=dark]) .stat,html:not([data-theme=dark]) .dash-tile{background:#f6f8f1;border-color:#d8dfd1}
+html:not([data-theme=dark]) aside{border-color:#d8dfd1}
+/* study: one summary card (새 이론); pending button spans full row */
+#stats.stats{grid-template-columns:minmax(0,1fr)}
+#stats.stats .stat-pending{grid-column:1/-1}
+/* reading-width-20261209: 학습 현황(history)을 제외한 6개 메뉴는 읽기 폭(1080px)으로 제한하고 메인 안에서 가운데 정렬. main[data-view]는 모든 상태(진행/완료 포함)에서 유지됨 */
+@media(min-width:851px){
+  main[data-view]:not([data-view=history]){--read-w:1080px}
+  main[data-view]:not([data-view=history])>.intro,
+  main[data-view]:not([data-view=history])>#stats,
+  main[data-view]:not([data-view=history])>#notice,
+  main[data-view]:not([data-view=history])>#content>*{width:100%;max-width:var(--read-w);margin-left:auto;margin-right:auto}
+  main[data-view=study]>#content>.theory-card,main[data-view=problems]>#content>.theory-card{padding:22px 32px}
+  main[data-view=study]>#content>.theory-card.has-tutor-float,main[data-view=problems]>#content>.theory-card.has-tutor-float{display:block}
+}
+/* Problem choices: one column, four rows; whole row is the click target, Korean wraps at word boundaries. */
+.options{grid-template-columns:minmax(0,1fr);gap:10px}.option{width:100%;min-width:0;align-items:flex-start;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}.option b{margin-top:.1em}
+
+.gate-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.gate-actions button:disabled{opacity:.55;cursor:not-allowed}
+/* heading-sr-only-20261209: 사이드바가 보이는 폭(>=581px)에서 7개 메뉴의 상단 중복 페이지 제목(#heading)만 시각적으로 숨김.
+   h1은 DOM/접근성 트리에 유지, 제목 자리 여백 제거. <=580px(사이드바가 상단 줄로 축소) 또는 aside 숨김 시에는 제목 유지. 개념명/문제/섹션 제목은 영향 없음. */
+@media(min-width:581px){
+  body:not(:has(>aside[hidden])) main[data-view]>.intro{padding:0;margin:0;height:0;min-height:0;overflow:visible}
+  body:not(:has(>aside[hidden])) main[data-view]>.intro>h1{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+}

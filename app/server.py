@@ -161,14 +161,17 @@ class Empty(StrictModel):
     pass
 
 class LearnerSettings(StrictModel):
-    daily_new_limit: StrictInt
+    daily_new_limit: StrictInt | None = None  # legacy, ignored: new batches are always 5 concepts
     daily_review_limit: StrictInt | None
 
 @app.get('/api/settings')
 def learner_settings(): return store.settings()
 
 @app.post('/api/settings')
-def save_learner_settings(body: LearnerSettings): return store.save_settings(body.model_dump())
+def save_learner_settings(body: LearnerSettings):
+    v = body.model_dump()
+    if v['daily_new_limit'] is None: del v['daily_new_limit']
+    return store.save_settings(v)
 
 @app.post('/api/settings/reset')
 def reset_learner_settings(body: Empty):
@@ -179,6 +182,12 @@ class BatchTheory(StrictModel):
     batch_id: str
     concept_id: str
     action: Literal["understood", "not_understood", "continue"]
+
+class ExtraNew(StrictModel):
+    after_batch_id: str | None = None
+
+@app.post("/api/batch/extra")
+def batch_extra(body: ExtraNew): return store.extra_new_batch(body.after_batch_id)
 
 class BatchQuiz(StrictModel):
     batch_id: str

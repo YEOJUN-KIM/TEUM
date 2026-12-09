@@ -3,14 +3,13 @@
   const checks=[],ok=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
   const wait=async()=>{for(let i=0;i<200;i++){if(!busy)return;await new Promise(r=>setTimeout(r,25));}throw Error('UI busy');};
   await wait();await run(()=>switchView('settings'));
-  ok(document.querySelectorAll('#content form input').length===3,'Only new count, unlimited checkbox and optional cap');
-  const n=document.querySelector('#daily-new');n.value='0';
+  ok(document.querySelectorAll('#content form input').length===2&&!document.querySelector('#daily-new'),'Only unlimited checkbox and optional cap; no daily-new field');
   document.querySelector('#review-unlimited').click();document.querySelector('#daily-review').value='1';
   document.querySelector('#content form').requestSubmit();await wait();
-  ok((await api('settings')).daily_new_limit===0,'Saved zero new count');
+  ok((await api('settings')).daily_new_limit===5,'New batch size is fixed at 5');
   ok((await api('settings')).daily_review_limit===1,'Saved review cap');
   await run(()=>switchView('settings'));
-  ok(document.querySelector('#daily-new').value==='0','Persisted after tab return');
+  ok(document.querySelector('#daily-review').value==='1','Persisted after tab return');
   const reset=[...document.querySelectorAll('#content button')].find(b=>b.textContent.includes('기본값'));reset.click();await wait();
   ok((await api('settings')).daily_new_limit===5&&(await api('settings')).daily_review_limit===null,'Reset defaults');
   await run(()=>switchView('problems'));

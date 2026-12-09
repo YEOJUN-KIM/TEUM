@@ -7,7 +7,7 @@
   ok(document.querySelectorAll('.option').length===4,'Problems immediately shows one question');
   ok(!document.querySelector('.problem-choices'),'No initial chooser');
   ok(![...document.querySelectorAll('#content button')].some(b=>b.textContent.includes('추가 연습')),'No extra before required completion');
-  ok(document.querySelector('.problem-progress').textContent.includes('남은 필수 8'),'Initial count 8');
+  ok(document.querySelector('.problem-progress').querySelectorAll('.stat strong')[1].textContent.startsWith('8'),'Initial count 8');
   const first=current.id;
   await run(()=>switchView('study'));ok(!document.querySelector('.option'),'Today remains theory only');
   await run(()=>switchView('problems'));ok(current.id===first,'Tab return resumes exact attempt');
@@ -25,7 +25,7 @@
   ok(new Set(order.map(x=>x.concept)).size===8,'No concept duplicates');
   ok(view==='problems','Completion stays in Problems');
   ok(document.querySelector('#content h2').textContent==='필수 문제 완료','Required completion screen');
-  ok(document.querySelector('.problem-progress').textContent.includes('남은 필수 0'),'Final count zero');
+  ok(document.querySelector('.problem-progress').querySelectorAll('.stat strong')[1].textContent.startsWith('0'),'Final count zero');
   const extra=[...document.querySelectorAll('#content button')].find(b=>b.textContent.includes('추가 연습'));
   ok(!!extra,'Optional extra only after finish');extra.click();await wait();
   ok(!!document.querySelector('.card.extra'),'Optional extra opens on request');

@@ -181,10 +181,11 @@ class Flow(Base):
         self.assertEqual(len(seen), 5)
         self.assertEqual(len(set(seen) & set(ORIGINAL_IDS)), 0)
 
-    def test_daily_limit_setting_caps_batch(self):
-        self.sql("INSERT INTO settings(key,value) VALUES ('daily_new_limit','3')")
+    def test_legacy_daily_limit_setting_is_ignored_and_preserved(self):
+        self.sql("INSERT INTO settings(key,value) VALUES ('daily_new_limit','10')")
         s = self.store.study_state()
-        self.assertEqual(s["batch"]["total"], 3)
+        self.assertEqual(s["batch"]["total"], 5)  # fixed 5 per batch; legacy 10 is not an admission size
+        self.assertEqual(self.sql("SELECT value FROM settings WHERE key='daily_new_limit'")[0]["value"], "10")
 
     def test_review_starts_with_question_no_theory(self):
         s, _ = self.theory_pass()
