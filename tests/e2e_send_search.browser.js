@@ -11,14 +11,14 @@ async function verifySendSearch() {
   await wait(() => document.querySelector('.tutor-q') && !document.querySelector('.tutor-q').disabled && !busy);
   const start = await calls(), q = document.querySelector('.tutor-q');
   ok(!document.querySelector('.tutor input[type=checkbox]'), 'no per-send checkbox');
-  ok(!!document.querySelector('.tutor-disclosure'), 'single-request disclosure visible');
+  ok(!document.querySelector('.tutor-disclosure'), 'long send disclosure removed');
   q.value='';key(q);await pause(100);ok(await calls()===start,'empty input blocked');
   q.value='IME question';
   q.dispatchEvent(new CompositionEvent('compositionstart'));key(q);
   q.dispatchEvent(new CompositionEvent('compositionend'));
   key(q,{isComposing:true});key(q,{keyCode:229});key(q,{shiftKey:true});
   await pause(250);ok(await calls()===start,'composition events, isComposing, 229 and Shift Enter never send');
-  q.value='Deliberate Enter';key(q);key(q);document.querySelector('.tutor-send .primary').click();
+  q.value='Deliberate Enter';key(q);key(q);document.querySelector('.tutor-send-btn').click();
   await wait(()=>!busy && !q.disabled);ok(await calls()===start+1,'Enter plus pending duplicates produce one request');
   q.value='Draft only';q.dispatchEvent(new InputEvent('input',{bubbles:true}));
   await pause(350);ok(await calls()===start+1,'draft typing produces no background inference');

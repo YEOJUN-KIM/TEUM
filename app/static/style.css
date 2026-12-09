@@ -447,3 +447,47 @@ html:not([data-theme=dark]) aside{border-color:#d8dfd1}
   body:not(:has(>aside[hidden])) main[data-view]>.intro{padding:0;margin:0;height:0;min-height:0;overflow:visible}
   body:not(:has(>aside[hidden])) main[data-view]>.intro>h1{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 }
+
+/* tutor-ui-20261209: desktop action row stays horizontal with the tutor open; icon send button inside an autosizing composer. */
+@media(min-width:581px){
+  .theory-card.has-tutor-float>.theory-actions{flex-wrap:nowrap}
+  .theory-card.has-tutor-float>.theory-actions button{flex:0 0 auto;white-space:nowrap}
+}
+@media(min-width:1100px){.theory-card.has-tutor-float.tutor-open>.theory-actions{padding-right:clamp(88px,calc(100% - 440px),calc(var(--tutor-w) + 48px))}}
+.tutor-panel .tutor-compose{position:relative}
+.tutor-panel .tutor-q{display:block;width:100%;min-height:56px;max-height:none;overflow-y:hidden;padding:12px 58px 12px 14px;line-height:1.5}
+.tutor-panel .tutor-send-btn{position:absolute;right:10px;bottom:10px;width:38px;height:38px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--btn,#355743);color:#fff;cursor:pointer}
+.tutor-panel .tutor-send-btn:hover:not(:disabled){background:var(--btn-hover,#2b4838)}
+.tutor-panel .tutor-send-btn:focus-visible{outline:3px solid #1f6f4a;outline-offset:2px}
+.tutor-panel .tutor-send-btn:disabled{opacity:.4;cursor:not-allowed}
+.tutor-panel .tutor-send-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tutor-panel .tutor-send[hidden]{display:none}
+@media(max-width:580px){.tutor-panel .tutor-send-btn{width:40px;height:40px}}
+
+/* theory-reader-20261209: card keeps full content width; prev/next sit OUTSIDE it (zero-width side tracks, no width deducted) on wide desktops, in a row below the card otherwise. */
+.theory-reader{display:grid;grid-template-columns:1fr auto;gap:12px 8px;padding-bottom:4px;align-items:start}
+.theory-reader>.theory-card{grid-column:1/-1;grid-row:1;margin:0;width:100%;max-width:none}
+.theory-reader>.reader-prev{grid-column:1;grid-row:2;justify-self:start;position:sticky;bottom:12px;top:auto}
+.theory-reader>.reader-next{grid-column:2;grid-row:2;justify-self:end;position:sticky;bottom:12px;top:auto;margin-right:68px}
+.reader-btn{width:60px;height:60px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--line,#dfe5db);border-radius:50%;display:grid;place-items:center;background:var(--surface,#fffef9);color:var(--btn,#355743);cursor:pointer;box-shadow:0 2px 8px #0000001f;font:inherit;line-height:1}
+.reader-btn:hover:not(:disabled){background:var(--btn,#355743);color:#fff}
+.reader-btn:focus-visible{outline:3px solid #1f6f4a;outline-offset:3px}
+.reader-btn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.reader-btn.reader-ghost{visibility:hidden;pointer-events:none}
+.reader-btn.reader-finish{background:var(--btn,#355743);color:#fff;border-color:transparent;width:auto;min-width:60px;border-radius:30px;padding:0 18px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.reader-btn.reader-finish .reader-btn-text{font-size:15px;font-weight:700}
+html[data-theme=dark] .reader-btn{background:#1f2f26!important;border-color:#3a4f42;color:#b9dc8a}
+html[data-theme=dark] .reader-btn:hover:not(:disabled){background:#b9dc8a!important;color:#16231b}
+html[data-theme=dark] .reader-btn.reader-finish{background:#b9dc8a!important;color:#16231b}
+@media(min-width:1600px){
+  .theory-reader{grid-template-columns:0 minmax(0,1fr) 0;gap:0}
+  .theory-reader>.theory-card{grid-column:2;grid-row:1}
+  .theory-reader>.reader-prev{grid-column:1;grid-row:1;justify-self:end;margin:0 16px 0 0;position:sticky;top:45vh;bottom:auto}
+  .theory-reader>.reader-next{grid-column:3;grid-row:1;justify-self:start;margin:0 0 0 16px;position:sticky;top:45vh;bottom:auto}
+}
+@media(min-width:581px){
+  .theory-reader.tutor-open>.reader-btn:not(.reader-ghost){position:fixed;top:12px;z-index:42;margin:0}
+  .theory-reader.tutor-open>.reader-next{right:24px}
+  .theory-reader.tutor-open>.reader-prev{right:96px}
+}
+@media(max-width:580px){.reader-btn{width:56px;height:56px}.reader-btn.reader-finish{width:auto}}

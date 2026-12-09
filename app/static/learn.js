@@ -28,23 +28,81 @@ function theoryBlocks(d, t, keys, cls = '') {
   for (const [label, key] of keys) { if (!t[key]) continue; const s = el('div', undefined, 'feedback' + (cls ? ' ' + cls : '')); s.append(el('strong', label), el('p', t[key])); d.append(s); }
 }
 
+// E-book style reader. Only the batch's current (first unfinished) concept can advance; earlier concepts are read-only views.
+// Moving forward from the current concept reuses the existing 'understood'/'continue' theory contract (read marker, no FSRS grade,
+// no attempt). Moving around already-read concepts is purely client-side: no request, no write.
+let theoryView = { batchId: null, idx: null, busy: false };
 function renderBatchTheory(s) {
-  const t = s.theory, b = s.batch;
-  content.replaceChildren();
-  const d = theoryCard(t, { batch: b, easy: s.easy_shown, floating: true });
-  const row = el('div', undefined, 'actions theory-actions');
-  const advance = async action => { renderStudy(await api('batch/theory', {batch_id:b.id, concept_id:t.concept_id, action})); await stats(); };
-  row.append(button('아직 모르겠어', () => advance('not_understood'), 'secondary'),
-    button('이해했어 · 다음 이론', () => advance(s.easy_shown ? 'continue' : 'understood')));
-  d.append(row);
-  content.append(d);
+  const b = s.batch, cur = b.pos - 1, total = b.total;
+  if (theoryView.batchId !== b.id || theoryView.idx === null || theoryView.idx > cur || theoryView.idx < 0) theoryView = { batchId: b.id, idx: cur, busy: false };
+  const idx = theoryView.idx, atCurrent = idx === cur, last = idx === total - 1;
+  const render = async () => {
+    const mine = {}; theoryView.token = mine;
+    let t = s.theory;
+    if (!atCurrent) {
+      try { t = await api('theory/' + encodeURIComponent(b.concepts[idx].id)); }
+      catch (e) { notice(e.message); theoryView.idx = cur; return renderBatchTheory(s); }
+      if (theoryView.token !== mine) return;
+    }
+    const hadFocus = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('reader-btn') ? [...document.activeElement.classList].find(c => c === 'reader-prev' || c === 'reader-next') : null;
+    content.replaceChildren();
+    const reader = el('div', undefined, 'theory-reader'); reader.dataset.page = String(idx + 1);
+    const d = theoryCard(t, { batch: b, easy: atCurrent && s.easy_shown, floating: true, page: idx + 1 });
+    const go = async delta => {
+      if (theoryView.busy) return;
+      const to = idx + delta;
+      if (to < 0 || (to > cur && !(delta > 0 && atCurrent))) return;
+      if (delta > 0 && atCurrent) {
+        theoryView.busy = true;
+        try {
+          const next = await api('batch/theory', { batch_id: b.id, concept_id: t.concept_id, action: s.easy_shown ? 'continue' : 'understood' });
+          theoryView.idx = null; renderStudy(next); await stats();
+        } catch (e) {
+          notice(e.message);
+          try { theoryView.idx = null; renderStudy(await api('study', {})); await stats(); } catch { /* keep the current page */ }
+        } finally { theoryView.busy = false; }
+        return;
+      }
+      theoryView.idx = to; renderBatchTheory(s);
+    };
+    const arrow = (cls, label, icon, delta) => {
+      const x = el('button', undefined, 'reader-btn ' + cls); x.type = 'button'; x.setAttribute('aria-label', label); x.title = label;
+      x.append(readerIcon(icon)); if (icon === 'check') x.append(el('span', '이론 마무리', 'reader-btn-text'));
+      x.addEventListener('click', () => go(delta)); return x;
+    };
+    const prev = arrow('reader-prev', '이전 개념', 'prev', -1);
+    if (idx === 0) { prev.hidden = false; prev.disabled = true; prev.tabIndex = -1; prev.setAttribute('aria-hidden', 'true'); prev.classList.add('reader-ghost'); }
+    const next = last && atCurrent ? arrow('reader-next reader-finish', '이론 마무리하고 문제로 이동', 'check', 1) : arrow('reader-next', '다음 개념', 'next', 1);
+    reader.append(prev, d, next);
+    content.append(reader);
+    readerKeys.go = go;
+    if (hadFocus) { const f = reader.querySelector('.' + hadFocus + ':not(:disabled)') || reader.querySelector('.reader-next'); if (f) f.focus({ preventScroll: true }); }
+  };
+  return render();
 }
+const readerKeys = { go: null, bound: false };
+function readerIcon(kind) {
+  const svg = document.createElementNS(SVG_NS, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', kind === 'prev' ? 'M14.5 5.5 8 12l6.5 6.5' : kind === 'next' ? 'M9.5 5.5 16 12l-6.5 6.5' : 'M5 12.5l4.5 4.5L19 7.5');
+  svg.append(path); return svg;
+}
+// Left/Right arrows move between concepts, except while typing, composing, in a modal, or inside the tutor chat.
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const reader = document.querySelector('.theory-reader');
+  if (!reader || !readerKeys.go) return;
+  const a = document.activeElement;
+  if (a && (a.closest('input,textarea,select,[contenteditable],[role=textbox],.tutor-panel,dialog') )) return;
+  if (document.querySelector('dialog[open]')) return;
+  e.preventDefault(); if (!e.repeat) readerKeys.go(e.key === 'ArrowRight' ? 1 : -1);
+});
 
 // The same concept card is used by Today and the dictionary dialog.
-function theoryCard(t, {batch=null, easy=false, floating=false}={}) {
+function theoryCard(t, {batch=null, easy=false, floating=false, page=0}={}) {
   const d = el('article', undefined, 'card theory-card'), top = el('div', undefined, 'card-top');
   top.append(el('span', t.category, 'tag'));
-  if (batch) top.append(el('span', `이론 ${batch.theory_done}/${batch.total}`, 'muted theory-progress'));
+  if (batch) top.append(el('span', `이론 ${page || batch.theory_done}/${batch.total}`, 'muted theory-progress'));
   d.append(top);
   if (batch) d.append(progressBar(batch, 'theory'));
   const p=t.presentation;
@@ -128,7 +186,6 @@ async function tutorPanel(conceptId, onSaved) {
   let st = null; try { st = await api('siwc/status'); } catch { /* shown below as unavailable */ }
   const ready = !!(st && st.connected && st.plan_scope && st.model);
   const q = el('textarea'); q.maxLength = 500; q.placeholder = '궁금한 점을 입력하세요'; q.setAttribute('aria-label', 'AI에게 질문'); q.className = 'tutor-q';
-  const disclosure = el('p', '보내기 또는 Enter를 누르면 질문을 ChatGPT 플랜으로 1회 전송합니다. 자동 재시도·추가 결제 없음. Shift+Enter는 줄바꿈.', 'muted tutor-disclosure');
   let thread = null, pending = false, composing = false;
   const reset = el('button', '새 대화', 'secondary'); reset.hidden = true;
   reset.addEventListener('click', () => { thread = null; reset.hidden = true; out.replaceChildren(); q.value = ''; });
@@ -157,7 +214,7 @@ async function tutorPanel(conceptId, onSaved) {
   });
   if (!ready) { ask.disabled = true; q.disabled = true; box.append(el('p', '설정에서 ChatGPT를 연결하면 사용할 수 있어요.', 'muted')); }
   const ctl = el('div', undefined, 'actions tutor-send'); ctl.append(ask, reset);
-  box.append(q, disclosure, ctl, out);
+  box.append(q, ctl, out);
   return box;
 }
 
@@ -175,6 +232,11 @@ function tutorChat(cid) {
   return tutorChats.get(cid);
 }
 const SVG_NS = 'http://www.w3.org/2000/svg';
+function sendIcon() {
+  const svg = document.createElementNS(SVG_NS, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', 'M12 19V5M5.5 11.5 12 5l6.5 6.5');
+  svg.append(path); return svg;
+}
 function chatIcon() {
   const svg = document.createElementNS(SVG_NS, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
   const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', 'M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z');
@@ -196,19 +258,28 @@ async function tutorFloat(cid, title, onSaved) {
   const close = el('button', '×', 'tutor-close'); close.type = 'button'; close.setAttribute('aria-label', '튜터 닫기');
   head.append(heading, close);
   const log = el('div', undefined, 'tutor-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-live', 'polite'); log.tabIndex = 0; log.setAttribute('aria-label', '대화 내용');
-  const q = el('textarea'); q.maxLength = 500; q.rows = 2; q.placeholder = '궁금한 점을 입력하세요'; q.setAttribute('aria-label', 'AI에게 질문'); q.className = 'tutor-q'; q.value = S.draft;
-  const disclosure = el('p', '보내기 또는 Enter를 누르면 질문을 ChatGPT 플랜으로 1회 전송합니다. 자동 재시도·추가 결제 없음. Shift+Enter는 줄바꿈.', 'muted tutor-disclosure');
+  const q = el('textarea'); q.maxLength = 500; q.rows = 1; q.placeholder = '궁금한 점을 입력하세요'; q.setAttribute('aria-label', 'AI에게 질문'); q.className = 'tutor-q'; q.value = S.draft;
   const status = el('p', undefined, 'muted tutor-status'); status.setAttribute('role', 'status');
-  const ask = el('button', '보내기', 'primary'); ask.type = 'button';
+  const ask = el('button', undefined, 'tutor-send-btn'); ask.type = 'button'; ask.append(sendIcon());
+  ask.setAttribute('aria-label', '보내기'); ask.title = '보내기';
+  const compose = el('div', undefined, 'tutor-compose'); compose.append(q, ask);
   const reset = el('button', '새 대화', 'secondary'); reset.type = 'button';
-  const ctl = el('div', undefined, 'actions tutor-send'); ctl.append(ask, reset);
-  const foot = el('div', undefined, 'tutor-foot'); foot.append(q, status, ctl, disclosure);
+  const ctl = el('div', undefined, 'actions tutor-send'); ctl.append(reset);
+  const foot = el('div', undefined, 'tutor-foot'); foot.append(compose, status, ctl);
   panel.append(head, log, foot);
   wrap.append(fab, panel);
 
   let ready = false, composing = false, escListener = null;
   const alive = () => wrap.isConnected;
 
+  // GPT-style autosize: grows upward (the foot is pinned to the panel bottom) up to a viewport-safe cap, then scrolls internally.
+  function fit() {
+    if (panel.hidden) return;
+    const cap = Math.max(120, Math.floor(panel.clientHeight * 0.6));
+    q.style.height = 'auto';
+    const need = q.scrollHeight, h = Math.min(need, cap);
+    q.style.height = h + 'px'; q.style.overflowY = need > cap ? 'auto' : 'hidden';
+  }
   function bubble(m) {
     const row = el('div', undefined, 'tutor-msg');
     row.append(el('p', m.q, 'tutor-user'));
@@ -229,8 +300,9 @@ async function tutorFloat(cid, title, onSaved) {
     welcome.append(el('small', title + ' 개념에 대해 질문하세요.', 'muted'));
     log.replaceChildren(welcome, ...S.msgs.map(bubble));
     const sending = tutorInflight !== null;
-    q.disabled = !ready; ask.disabled = !ready || sending; reset.disabled = sending; reset.hidden = !S.msgs.length;
+    q.disabled = !ready; ask.disabled = !ready || sending; reset.disabled = sending; reset.hidden = !S.msgs.length; ctl.hidden = reset.hidden;
     status.textContent = !ready ? '설정에서 ChatGPT를 연결하면 사용할 수 있어요.' : (sending && tutorInflight !== cid) ? '다른 개념의 답변을 기다리는 중이에요.' : '';
+    fit();
     if (scrollTo === 'end') log.scrollTop = log.scrollHeight;
     else if (scrollTo === 'answer') { const last = log.lastElementChild; if (last) log.scrollTop = Math.max(0, last.offsetTop - log.offsetTop - 8); }
   }
@@ -252,7 +324,7 @@ async function tutorFloat(cid, title, onSaved) {
     } finally {
       tutorInflight = null;
       for (const c of tutorChats.values()) if (c.view) c.view(c === S ? 'answer' : undefined);
-      if (S.view && S.msgs.includes(m) && m.error && alive() && !q.value) q.value = S.draft;
+      if (S.view && S.msgs.includes(m) && m.error && alive() && !q.value) { q.value = S.draft; fit(); }
     }
   }
   async function saveMsg(m) {
@@ -275,6 +347,7 @@ async function tutorFloat(cid, title, onSaved) {
     S.open = open; panel.hidden = !open; fab.setAttribute('aria-expanded', String(open));
     fab.setAttribute('aria-label', open ? 'AI 튜터 닫기' : 'AI 튜터 열기'); wrap.classList.toggle('open', open);
     const card = wrap.closest('.theory-card'); if (card) card.classList.toggle('tutor-open', open);
+    const rd = wrap.closest('.theory-reader'); if (rd) rd.classList.toggle('tutor-open', open);
     if (open) {
       if (!escListener) { escListener = onEsc; document.addEventListener('keydown', escListener); }
       refreshReady().then(() => { if (!panel.hidden) { render('end'); (q.disabled ? close : q).focus({ preventScroll: true }); } });
@@ -287,7 +360,8 @@ async function tutorFloat(cid, title, onSaved) {
   close.addEventListener('click', () => setOpen(false, true));
   reset.addEventListener('click', () => { if (tutorInflight !== null) return; S.thread = null; S.msgs = []; S.draft = ''; q.value = ''; render(); q.focus({ preventScroll: true }); });
   ask.addEventListener('click', () => send());
-  q.addEventListener('input', () => { S.draft = q.value; });
+  q.addEventListener('input', () => { S.draft = q.value; fit(); });
+  window.addEventListener('resize', () => { if (wrap.isConnected) fit(); });
   q.addEventListener('compositionstart', () => { composing = true; });
   q.addEventListener('compositionend', () => { composing = false; });
   q.addEventListener('keydown', e => {

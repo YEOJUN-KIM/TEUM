@@ -14,18 +14,18 @@ async function runUx(phase) {
     ok(document.querySelector('.key-terms').children.length>0,'key term chips');
     const s=await data('stats');ok(s.daily_theory_done===0&&s.daily_theory_total===5,'daily 0/5 separate from catalog');
     const h=await data('history');sessionStorage.setItem('uxBefore',JSON.stringify(h));
-    await click('.theory-actions button','아직 모르겠어');
-    ok(!!document.querySelector('.easy'),'easy explanation revealed');
+    await click('.reader-next');
+    ok(!document.querySelector('.theory-actions'),'no bottom understanding buttons');
     ok((await data('history')).length===h.length,'theory creates no attempts');
   }
   if(phase==='theory'){
-    clean();ok(!!document.querySelector('.easy'),'easy explanation resumes after reload');
+    clean();ok(!!document.querySelector('.theory-reader'),'reader resumes after reload');
     await click('nav button[data-view=problems]');
     ok(document.querySelector('.problem-choices .primary').disabled,'today questions disabled before theory complete');
     await click('.problem-choices button','예정된 복습');
     ok(!document.querySelector('.option'),'zero due excludes seeded unlearned cards');
     await click('nav button[data-view=study]');
-    for(let i=0;i<5;i++){await click('.theory-actions button','이해했어');clean();}
+    for(let i=0;i<4;i++){await click('.reader-next');clean();}
     ok(document.querySelector('.badge').textContent==='이론 완료','fifth theory leaves completion CTA');
     const s=await data('stats');ok(s.daily_theory_done===5,'daily 5/5');
     ok(JSON.stringify(await data('history'))===sessionStorage.getItem('uxBefore'),'all historical attempts unchanged through theory');

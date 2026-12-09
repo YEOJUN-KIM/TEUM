@@ -32,11 +32,11 @@ async (page) => {
   ok(await page.evaluate(() => document.activeElement.classList.contains('tutor-fab')), 'focus returns to button');
   await page.locator('.tutor-fab').click(); await page.locator('.tutor-q:not([disabled])').waitFor();
   ok(await page.locator('.tutor-answer').count() === 1, 'thread preserved after reopen');
-  await q.fill('후속'); await page.locator('.tutor-send .primary').click();
+  await q.fill('후속'); await page.locator('.tutor-send-btn').click();
   await page.waitForFunction(() => document.querySelectorAll('.tutor-answer').length === 2);
   ok((await page.locator('.tutor-answer small').last().textContent()).includes('2/8'), 'follow-up stays in the thread');
   await q.fill('이전 개념 질문'); await q.press('Enter');
-  await page.locator('.theory-actions .primary').click();
+  await page.locator('.reader-next').click();
   await page.waitForFunction(t => document.querySelector('.theory-card h2') && document.querySelector('.theory-card h2').textContent !== t, title1);
   await page.waitForTimeout(600);
   ok((await stats()).responses === 3, 'stale send counted once');

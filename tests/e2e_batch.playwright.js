@@ -14,12 +14,12 @@ async (page) => {
   ok((await stats()).responses===0,'no call while drafting');
   await q.press('Enter');await page.locator('.tutor-answer').waitFor();
   ok((await stats()).responses===1,'Enter sends exactly once');
-  await q.fill('followup');await page.locator('.tutor-send .primary').click();
+  await q.fill('followup');await page.locator('.tutor-send-btn').click();
   await page.waitForFunction(()=>document.querySelector('.tutor-log').textContent.includes('2/8'));
   ok((await stats()).responses===2,'explicit click sends followup once');
   await page.locator('.tutor-answer .secondary').first().click();await page.locator('.saved-note').waitFor();
   for(let i=0;i<5;i++) {
-    await page.locator('.theory-actions .primary').click();
+    await page.locator('.reader-next').click();
     await page.waitForFunction(()=>!busy);
   }
   await page.locator('.badge').filter({hasText:'이론 완료'}).waitFor();
