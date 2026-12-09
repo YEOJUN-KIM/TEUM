@@ -137,4 +137,12 @@ class Separation(unittest.TestCase):
             server.store=previous
 
 
+class HiddenLevelLabelTest(unittest.TestCase):
+    def test_result_ui_hides_level_label_keeps_correctness_and_feedback(self):
+        js=(ROOT/'app'/'static'/'app.js').read_text(encoding='utf-8')
+        line=next(l for l in js.splitlines() if "a.status==='graded'" in l and "'feedback'" in l)
+        self.assertNotIn('level_label',line)
+        self.assertIn('정답이에요',line); self.assertIn('오답이에요',line); self.assertIn('a.feedback',line)
+
+
 if __name__=='__main__': unittest.main()
