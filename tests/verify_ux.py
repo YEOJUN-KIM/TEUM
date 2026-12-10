@@ -72,7 +72,8 @@ class Separation(unittest.TestCase):
         self.assertEqual(n,5)
         self.assertEqual(store.study_state()['batch']['quiz_done'],5)
         self.assertEqual(len(self.snapshot(store,'attempts')),5)
-        self.assertTrue(all(x[0] in {l['id'] for l in LESSONS[:5]} for x in self.snapshot(store,'cards') if x[3]))
+        batch_ids={c['id'] for c in store.study_state()['batch']['concepts']}  # ST-DECK-01: the batch is the default deck's five
+        self.assertTrue(all(x[0] in batch_ids for x in self.snapshot(store,'cards') if x[3]))
 
     def test_due_and_pending_are_explicit_and_today_never_grades(self):
         store=Store(self.path)

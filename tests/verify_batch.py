@@ -14,6 +14,7 @@ from content import BY_ID, LESSONS, THEORY, DICTIONARY_META
 from store import Store, ROOT, SCHEMA_VERSION, now
 
 ORIGINAL_IDS = ["transaction", "http", "index", "react-state", "data-leakage"]
+DECK_IDS = ["transaction", "http", "index", "react-state", "normalization"]  # first 5 of the default (theory) deck
 
 
 def tearDownModule():
@@ -107,7 +108,7 @@ class Flow(Base):
         self.assertNotIn("easy", s["theory"])
         self.assertNotIn("question", json.dumps(s["theory"], ensure_ascii=False).lower() if False else s["theory"])
         s, seen = self.theory_pass()
-        self.assertEqual(seen, ORIGINAL_IDS)                    # curriculum order, up to 5 unseen concepts
+        self.assertEqual(seen, DECK_IDS)                    # curriculum order, up to 5 unseen concepts
         self.assertEqual(s["stage"], "quiz_gate")
         self.assertEqual(self.cards(), before)                  # understanding theory never touches FSRS
         self.assertEqual(self.sql("SELECT count(*) n FROM attempts")[0]["n"], 0)
@@ -125,7 +126,7 @@ class Flow(Base):
         nxt = self.store.batch_theory(bid, cid, "continue")
         self.assertEqual((nxt["stage"], nxt["batch"]["pos"], nxt["easy_shown"]), ("theory", 2, False))
         with self.assertRaises(ValueError):                       # cannot skip ahead
-            self.store.batch_theory(bid, ORIGINAL_IDS[3], "understood")
+            self.store.batch_theory(bid, DECK_IDS[3], "understood")
 
     def test_completed_theory_starts_one_at_a_time(self):
         s, _ = self.theory_pass(not_understood={"index"})
@@ -139,8 +140,8 @@ class Flow(Base):
         self.assertEqual((n, s["stage"]), (5, "waiting"))
         self.assertEqual(s['counts']['waiting'],5)
         c = self.cards()
-        self.assertTrue(all(c[i]["reviews"] == 1 for i in ORIGINAL_IDS))
-        self.assertTrue(all(c[l["id"]]["reviews"] == 0 for l in LESSONS[5:]))
+        self.assertTrue(all(c[i]["reviews"] == 1 for i in DECK_IDS))
+        self.assertTrue(all(c[l["id"]]["reviews"] == 0 for l in LESSONS if l['id'] not in DECK_IDS and self.store.DECK_OF[l['id']] != 'ai'))
         self.assertEqual(self.sql("SELECT count(*) n FROM theory_views")[0]["n"], 5)
         self.assertEqual(self.store.stats()["base"]["graded"], 5)
         with self.assertRaises(ValueError):
@@ -156,7 +157,7 @@ class Flow(Base):
         s = self.store.batch_theory(s["batch"]["id"], s["theory"]["concept_id"], "understood")
         s = self.store.batch_theory(s["batch"]["id"], s["theory"]["concept_id"], "understood")
         r = Store(self.db).study_state()
-        self.assertEqual((r["stage"], r["batch"]["pos"], r["theory"]["concept_id"]), ("theory", 3, ORIGINAL_IDS[2]))
+        self.assertEqual((r["stage"], r["batch"]["pos"], r["theory"]["concept_id"]), ("theory", 3, DECK_IDS[2]))
         s, _ = self.theory_pass()
         s = self.store.batch_start_quiz(s["batch"]["id"])
         s = self.store.problem_state()
@@ -173,13 +174,13 @@ class Flow(Base):
         self.sql("UPDATE batches SET day='2000-01-01'")
         self.sql("UPDATE cards SET first_seen='2000-01-01T00:00:00+00:00' WHERE first_seen IS NOT NULL")
         with self.store.connect() as db:
-            expected = self.store._unseen(db)[:5]
+            expected = self.store._unseen(db, "theory")[:5]
         s2 = self.store.study_state()
         self.assertEqual(s2["stage"], "theory")
         s2, seen = self.theory_pass()
         self.assertEqual(seen, expected)
         self.assertEqual(len(seen), 5)
-        self.assertEqual(len(set(seen) & set(ORIGINAL_IDS)), 0)
+        self.assertEqual(len(set(seen) & set(DECK_IDS)), 0)
 
     def test_legacy_daily_limit_setting_is_ignored_and_preserved(self):
         self.sql("INSERT INTO settings(key,value) VALUES ('daily_new_limit','10')")
@@ -211,7 +212,7 @@ class Flow(Base):
             self.store.extra_start(5, "new")
         sid = self.store.extra_start(5, "review")["session"]["id"]
         got = self.store.extra_next(sid)
-        self.assertIn(got["attempt"]["concept_id"], ORIGINAL_IDS)
+        self.assertIn(got["attempt"]["concept_id"], DECK_IDS)
         self.assertEqual(self.store.stats()["base"]["graded"], 5)
 
     def test_foreign_open_attempt_does_not_replace_today_theory(self):
@@ -249,7 +250,7 @@ class Migration(unittest.TestCase):
                 c.execute("CREATE TABLE extra_sessions(id TEXT PRIMARY KEY, day TEXT NOT NULL, mode TEXT NOT NULL, quota INTEGER NOT NULL, created TEXT NOT NULL)")
                 c.execute("CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
                 c.execute("INSERT INTO settings VALUES ('daily_new_limit','4')")
-            for cid in ORIGINAL_IDS:
+            for cid in DECK_IDS:
                 c.execute("INSERT INTO cards(id,fsrs,level,reviews,first_seen,last_review) VALUES (?,?,3,2,'2026-12-01T00:00:00+00:00','2026-12-01T00:00:00+00:00')", (cid, fsrs))
             c.execute("INSERT INTO attempts(id,concept_id,kind,question,answer,status,level,feedback,source,created,completed,card_version) VALUES ('a1','http','mcq','Q','1','graded',3,'ok','local_mcq','2026-12-01T00:00:00+00:00','2026-12-01T00:00:00+00:00',1)")
             c.execute(f"PRAGMA user_version={version}")
@@ -282,7 +283,7 @@ class Migration(unittest.TestCase):
         # the app keeps working: batch picks only never-studied concepts (the 5 old ones have reviews>0)
         st = s.study_state()
         self.assertEqual(st["stage"], "theory")
-        self.assertNotIn(st["theory"]["concept_id"], ORIGINAL_IDS)
+        self.assertNotIn(st["theory"]["concept_id"], DECK_IDS)
 
     def test_v2_to_v3(self):
         self.check(2)

@@ -1,0 +1,363 @@
+{
+ "status": "DRAFT — not activated. No concept, question or catalog change was made; activation requires factual review and user approval.",
+ "version": 1,
+ "target_deck": "practice",
+ "count": 30,
+ "candidates": [
+  {
+   "draft_id": "git",
+   "title": "Git",
+   "kind": "new-or-umbrella",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "git-commit",
+    "git-branch"
+   ],
+   "overlap": "partial",
+   "note": "Git 개요/저장소 개념은 별도 없음. git-commit과 일부 겹침"
+  },
+  {
+   "draft_id": "github",
+   "title": "GitHub",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "호스팅·협업 플랫폼 사용법"
+  },
+  {
+   "draft_id": "gitlab",
+   "title": "GitLab",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "GitHub와 합쳐 '원격 저장소 호스팅' 하나로 묶는 것도 검토"
+  },
+  {
+   "draft_id": "branch",
+   "title": "Branch",
+   "kind": "duplicate",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "git-branch"
+   ],
+   "overlap": "duplicate",
+   "note": "기존 git-branch와 동일 — 신규 제외 권장"
+  },
+  {
+   "draft_id": "merge",
+   "title": "Merge",
+   "kind": "duplicate",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "git-merge"
+   ],
+   "overlap": "duplicate",
+   "note": "기존 git-merge와 동일 — 신규 제외 권장"
+  },
+  {
+   "draft_id": "rebase",
+   "title": "Rebase",
+   "kind": "duplicate",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "git-rebase"
+   ],
+   "overlap": "duplicate",
+   "note": "기존 git-rebase와 동일 — 신규 제외 권장"
+  },
+  {
+   "draft_id": "pr-mr",
+   "title": "PR/MR",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "git-merge"
+   ],
+   "overlap": "related",
+   "note": "Pull/Merge Request 절차. git-merge와 구분 필요"
+  },
+  {
+   "draft_id": "conflict",
+   "title": "Conflict",
+   "kind": "duplicate",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "git-conflict"
+   ],
+   "overlap": "duplicate",
+   "note": "기존 git-conflict와 동일 — 신규 제외 권장"
+  },
+  {
+   "draft_id": "code-review",
+   "title": "코드리뷰",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": ""
+  },
+  {
+   "draft_id": "docker",
+   "title": "Docker",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": ""
+  },
+  {
+   "draft_id": "compose",
+   "title": "Compose",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "docker"
+   ],
+   "overlap": "none",
+   "note": "Docker 선행"
+  },
+  {
+   "draft_id": "wsl",
+   "title": "WSL",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "Windows 환경 한정 — 범용성 검토"
+  },
+  {
+   "draft_id": "virtualenv",
+   "title": "가상환경",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "언어별(venv/nvm 등) 범용 서술 필요"
+  },
+  {
+   "draft_id": "env-vars",
+   "title": "환경변수",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "secret-management"
+   ],
+   "overlap": "partial",
+   "note": "secret-management의 비밀 보관과 일부 겹침(관점 다름)"
+  },
+  {
+   "draft_id": "dependencies",
+   "title": "의존성",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "dependency-security"
+   ],
+   "overlap": "partial",
+   "note": "관리(버전·잠금)와 보안(dependency-security)은 관점이 다름"
+  },
+  {
+   "draft_id": "on-premise",
+   "title": "온프레미스",
+   "kind": "new",
+   "proposed_deck": "theory",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "개념 비교 성격 — 이론+실무 → 이론 규칙 적용(애매)"
+  },
+  {
+   "draft_id": "cloud",
+   "title": "클라우드",
+   "kind": "new",
+   "proposed_deck": "theory",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "개념 비교 성격 — 이론+실무 → 이론 규칙 적용(애매)"
+  },
+  {
+   "draft_id": "ci-cd",
+   "title": "CI/CD",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "ci-basics"
+   ],
+   "overlap": "partial",
+   "note": "CI는 ci-basics에 있음. CD(배포 자동화) 중심으로 한정 권장"
+  },
+  {
+   "draft_id": "build",
+   "title": "빌드",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "ci-basics"
+   ],
+   "overlap": "partial",
+   "note": "빌드 산출물/캐시 중심으로 한정"
+  },
+  {
+   "draft_id": "environments",
+   "title": "환경구분",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "secret-management"
+   ],
+   "overlap": "related",
+   "note": "dev/staging/prod 구분"
+  },
+  {
+   "draft_id": "rollback",
+   "title": "롤백",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "transaction"
+   ],
+   "overlap": "different-meaning",
+   "note": "DB 롤백(transaction)과 배포 롤백은 다른 개념 — 제목에 '배포 롤백' 명시"
+  },
+  {
+   "draft_id": "issue-ticket",
+   "title": "이슈티켓",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "Jira와 합치는 것 검토"
+  },
+  {
+   "draft_id": "jira",
+   "title": "Jira",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "issue-ticket"
+   ],
+   "overlap": "none",
+   "note": "특정 도구 — 범용 '이슈 트래커'로 일반화 권장"
+  },
+  {
+   "draft_id": "agile",
+   "title": "애자일",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "프로세스 개념 — 이론/실무 애매"
+  },
+  {
+   "draft_id": "scrum-sprint",
+   "title": "스크럼/스프린트",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "agile"
+   ],
+   "overlap": "none",
+   "note": ""
+  },
+  {
+   "draft_id": "legacy",
+   "title": "레거시",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": "이론/실무 애매"
+  },
+  {
+   "draft_id": "tech-debt",
+   "title": "기술부채",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "legacy"
+   ],
+   "overlap": "none",
+   "note": "이론/실무 애매"
+  },
+  {
+   "draft_id": "poc",
+   "title": "PoC",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [],
+   "overlap": "none",
+   "note": ""
+  },
+  {
+   "draft_id": "mvp",
+   "title": "MVP",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "poc"
+   ],
+   "overlap": "none",
+   "note": ""
+  },
+  {
+   "draft_id": "hotfix",
+   "title": "핫픽스",
+   "kind": "new",
+   "proposed_deck": "practice",
+   "related_existing": [
+    "git-branch"
+   ],
+   "overlap": "partial",
+   "note": "브랜치 전략·롤백과 연계"
+  }
+ ],
+ "summary": {
+  "duplicates_of_existing": [
+   "branch",
+   "merge",
+   "rebase",
+   "conflict"
+  ],
+  "partial_or_related_overlap": [
+   "git",
+   "pr-mr",
+   "env-vars",
+   "dependencies",
+   "ci-cd",
+   "build",
+   "environments",
+   "rollback",
+   "hotfix"
+  ],
+  "clean_new": [
+   "github",
+   "gitlab",
+   "code-review",
+   "docker",
+   "compose",
+   "wsl",
+   "virtualenv",
+   "on-premise",
+   "cloud",
+   "issue-ticket",
+   "jira",
+   "agile",
+   "scrum-sprint",
+   "legacy",
+   "tech-debt",
+   "poc",
+   "mvp"
+  ],
+  "ambiguous_deck": [
+   "on-premise",
+   "cloud",
+   "agile",
+   "scrum-sprint",
+   "legacy",
+   "tech-debt",
+   "env-vars",
+   "dependencies"
+  ]
+ }
+}

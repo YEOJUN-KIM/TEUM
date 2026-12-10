@@ -185,15 +185,19 @@ class BatchTheory(StrictModel):
 
 class ExtraNew(StrictModel):
     after_batch_id: str | None = None
+    deck: str | None = None
 
 @app.post("/api/batch/extra")
-def batch_extra(body: ExtraNew): return store.extra_new_batch(body.after_batch_id)
+def batch_extra(body: ExtraNew): return store.extra_new_batch(body.after_batch_id, body.deck)
 
 class BatchQuiz(StrictModel):
     batch_id: str
 
+class StudyBody(StrictModel):
+    deck: str | None = None
+
 @app.post("/api/study")
-def study(body: Empty): return store.study_state()
+def study(body: StudyBody): return store.study_state(deck=body.deck)
 
 class Problems(StrictModel):
     mode: Literal["unified", "today", "review"] = "unified"
@@ -253,10 +257,10 @@ def health():
 def catalog(): return store.catalog()
 
 @app.get("/api/stats")
-def stats(): return store.stats()
+def stats(deck: str | None = None): return store.stats(deck)
 
 @app.get("/api/dashboard")
-def dashboard(): return store.dashboard()
+def dashboard(deck: str | None = None): return store.dashboard(deck)
 
 @app.get("/api/history")
 def history(): return store.history()

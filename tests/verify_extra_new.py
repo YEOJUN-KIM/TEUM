@@ -120,12 +120,12 @@ class ExtraNew(unittest.TestCase):
 
     def test_shortage_and_exhaustion(self):
         s = self.finish_theory()
-        with patch.object(Store, "_unseen", lambda self_, db: ["transaction", "http", "index"]):
+        with patch.object(Store, "_unseen", lambda self_, db, deck=None: ["transaction", "http", "index"]):
             self.assertEqual(self.store.study_state()["batch"]["extra_new"]["count"], 3)
             r = self.store.extra_new_batch(s["batch"]["id"])
             self.assertEqual((r["created"], r["batch"]["total"]), (True, 3))
         s = self.finish_theory()
-        with patch.object(Store, "_unseen", lambda self_, db: []):
+        with patch.object(Store, "_unseen", lambda self_, db, deck=None: []):
             x = self.store.study_state()["batch"]["extra_new"]
             self.assertEqual((x["available"], x["reason"]), (False, "exhausted"))
             r = self.store.extra_new_batch(s["batch"]["id"])

@@ -1,0 +1,273 @@
+{
+ "version": 1,
+ "note": "Deck classification data. A concept belongs to exactly one deck. Precedence: concept['deck'] > assignments > category_defaults > default_deck. Existing concept ids and catalog.v3 are frozen; this file only maps them.",
+ "default_deck": "theory",
+ "decks": [
+  {
+   "id": "theory",
+   "title": "개발 이론",
+   "order": 0
+  },
+  {
+   "id": "practice",
+   "title": "개발 실무",
+   "order": 1
+  },
+  {
+   "id": "ai",
+   "title": "AI 개발",
+   "order": 2
+  }
+ ],
+ "category_defaults": {
+  "Machine Learning": "ai",
+  "Generative AI": "ai",
+  "Physical AI": "ai",
+  "Tools": "practice"
+ },
+ "assignments": {
+  "transaction": "theory",
+  "http": "theory",
+  "index": "theory",
+  "react-state": "theory",
+  "data-leakage": "ai",
+  "normalization": "theory",
+  "n-plus-one": "theory",
+  "rest": "theory",
+  "cors": "theory",
+  "event-loop": "theory",
+  "overfitting": "ai",
+  "cross-validation": "ai",
+  "sql-injection": "theory",
+  "password-hashing": "theory",
+  "dns": "theory",
+  "tcp-udp": "theory",
+  "big-o": "theory",
+  "hash-table": "theory",
+  "git-branch": "practice",
+  "race-condition": "theory",
+  "sql-select": "theory",
+  "sql-join": "theory",
+  "sql-aggregation": "theory",
+  "foreign-key": "theory",
+  "unique-constraint": "theory",
+  "query-plan": "theory",
+  "btree-index": "theory",
+  "composite-index": "theory",
+  "mvcc": "theory",
+  "transaction-isolation": "theory",
+  "db-deadlock": "theory",
+  "http-methods": "theory",
+  "http-status": "theory",
+  "request-validation": "theory",
+  "api-pagination": "theory",
+  "api-versioning": "theory",
+  "rate-limiting": "theory",
+  "api-authentication": "theory",
+  "api-idempotency-key": "theory",
+  "webhook": "theory",
+  "retry-backoff": "theory",
+  "dom": "theory",
+  "css-box-model": "theory",
+  "html-semantics": "theory",
+  "js-closure": "theory",
+  "js-promise": "theory",
+  "async-await": "theory",
+  "react-props": "theory",
+  "react-effects": "theory",
+  "browser-storage": "theory",
+  "train-test-split": "ai",
+  "feature-scaling": "ai",
+  "linear-regression": "ai",
+  "logistic-regression": "ai",
+  "classification-metrics": "ai",
+  "class-imbalance": "ai",
+  "regularization": "ai",
+  "gradient-descent": "ai",
+  "model-drift": "ai",
+  "authentication": "theory",
+  "authorization": "theory",
+  "least-privilege": "theory",
+  "xss": "theory",
+  "csrf": "theory",
+  "session-security": "theory",
+  "tls-basics": "theory",
+  "secret-management": "theory",
+  "dependency-security": "theory",
+  "secure-logging": "theory",
+  "ip-address": "theory",
+  "subnet": "theory",
+  "cidr": "theory",
+  "routing": "theory",
+  "nat": "theory",
+  "load-balancing": "theory",
+  "http-connection": "theory",
+  "dns-caching": "theory",
+  "binary-search": "theory",
+  "sorting": "theory",
+  "stack": "theory",
+  "queue": "theory",
+  "linked-list": "theory",
+  "tree-traversal": "theory",
+  "graph-traversal": "theory",
+  "heap": "theory",
+  "recursion": "theory",
+  "dynamic-programming": "theory",
+  "git-commit": "practice",
+  "git-merge": "practice",
+  "git-rebase": "practice",
+  "git-conflict": "practice",
+  "unit-testing": "practice",
+  "debugging": "practice",
+  "ci-basics": "practice",
+  "mutex": "theory",
+  "atomic-operation": "theory",
+  "deadlock": "theory",
+  "optimistic-locking": "theory",
+  "pessimistic-locking": "theory",
+  "thread-safety": "theory",
+  "os-process": "theory",
+  "os-virtual-memory": "theory",
+  "os-files": "theory",
+  "genai-subword": "ai",
+  "genai-transformer": "ai",
+  "genai-rag": "ai",
+  "physical-feedback": "ai",
+  "physical-frames": "ai",
+  "physical-sim2real": "ai"
+ },
+ "ambiguous": [
+  {
+   "id": "secret-management",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "dependency-security",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "secure-logging",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "request-validation",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "retry-backoff",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "rate-limiting",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "browser-storage",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "load-balancing",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "api-versioning",
+   "assigned": "theory",
+   "alternative": "practice",
+   "reason": "이론+실무 → 이론 규칙"
+  },
+  {
+   "id": "model-drift",
+   "assigned": "ai",
+   "alternative": "practice",
+   "reason": "AI 특화(운영 성격) → AI 규칙"
+  },
+  {
+   "id": "data-leakage",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "AI 특화 → AI 규칙"
+  },
+  {
+   "id": "train-test-split",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "AI 특화 → AI 규칙"
+  },
+  {
+   "id": "cross-validation",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "AI 특화 → AI 규칙"
+  },
+  {
+   "id": "overfitting",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "범용 통계 개념이나 ML 맥락 → AI 규칙"
+  },
+  {
+   "id": "gradient-descent",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "범용 최적화이나 ML 맥락 → AI 규칙"
+  },
+  {
+   "id": "linear-regression",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "범용 통계이나 ML 맥락 → AI 규칙"
+  },
+  {
+   "id": "debugging",
+   "assigned": "practice",
+   "alternative": "theory",
+   "reason": "실무(이론 성격 약함) → 실무"
+  },
+  {
+   "id": "unit-testing",
+   "assigned": "practice",
+   "alternative": "theory",
+   "reason": "실무 → 실무"
+  },
+  {
+   "id": "ci-basics",
+   "assigned": "practice",
+   "alternative": "theory",
+   "reason": "실무 → 실무"
+  },
+  {
+   "id": "physical-feedback",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "Physical AI 범주 → AI(제어 이론 성격 있음)"
+  },
+  {
+   "id": "physical-frames",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "Physical AI 범주 → AI(로보틱스 수학 성격 있음)"
+  },
+  {
+   "id": "physical-sim2real",
+   "assigned": "ai",
+   "alternative": "theory",
+   "reason": "Physical AI 범주 → AI"
+  }
+ ]
+}

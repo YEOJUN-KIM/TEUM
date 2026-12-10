@@ -2,9 +2,64 @@
 // Loaded BEFORE app.js (helpers $, el, api, button, run, notice, content, date are shared globals defined there and
 // only used at call time). Everything user-visible is set with textContent; no inline styles/handlers (CSP).
 
+// ST-DECK-01: the selected deck is remembered per browser; the server falls back to the first deck.
+let studyDeck = null;
+try { studyDeck = localStorage.getItem('study.deck'); } catch { /* storage unavailable: server default */ }
+async function studyReq() {
+  try { return await api('study', studyDeck ? { deck: studyDeck } : {}); }
+  catch (e) {  // a saved deck that no longer exists must not strand the screen: forget it and use the server default
+    if (!studyDeck) throw e;
+    studyDeck = null; try { localStorage.removeItem('study.deck'); } catch { /* ignore */ }
+    return api('study', {});
+  }
+}
+function pickDeck(id, first) {
+  studyDeck = first ? null : id;  // the first deck is the server default: send nothing (old clients/bridges stay compatible)
+  try { if (studyDeck) localStorage.setItem('study.deck', studyDeck); else localStorage.removeItem('study.deck'); } catch { /* ignore */ }
+  theoryView = { batchId: null, idx: null, busy: false };
+}
+// Deck chooser: the Today menu always opens on the chooser (the remembered deck is only highlighted, never auto-entered).
+// The chooser uses the read-only stats API, so nothing (batch/POST study) is created before a deck is clicked.
+let deckPicked = false;
+function renderDecks(s) {  // inside a deck: only a small, clear way back to the chooser
+  const box = $('#decks');
+  if (!box) return;
+  if (view !== 'study' || !deckPicked || !s.decks || !s.decks.length) { box.hidden = true; box.replaceChildren(); return; }
+  const cur = s.decks.find(d => d.id === s.deck);
+  const back = el('button', '← 덱 선택', 'deck-back secondary');
+  back.type = 'button';
+  back.addEventListener('click', () => run(async () => { deckPicked = false; theoryView = { batchId: null, idx: null, busy: false }; await study(); await stats(); }));
+  const bar = el('div', undefined, 'deck-bar');
+  bar.append(back, el('strong', cur ? cur.title : '', 'deck-current'));
+  box.hidden = false; box.replaceChildren(bar);
+}
+async function renderDeckPicker() {
+  const s = await api('stats');
+  const ds = s.decks || [];
+  const box = $('#decks'); if (box) { box.hidden = true; box.replaceChildren(); }
+  $('#stats').hidden = true; $('#stats').replaceChildren();
+  if (!ds.length) { content.replaceChildren(el('p', '학습할 덱이 없어요.', 'card empty')); return; }
+  const wrap = el('section', undefined, 'deck-picker');
+  wrap.append(el('p', '학습할 덱을 선택하세요.', 'note'));
+  const list = el('div', undefined, 'deck-list');
+  list.setAttribute('role', 'group'); list.setAttribute('aria-label', '학습 덱');
+  for (const d of ds) {
+    const b = el('button', undefined, 'deck-card' + (d.id === (studyDeck || ds[0].id) ? ' last' : ''));
+    b.type = 'button'; b.dataset.deck = d.id;
+    const left = el('div', undefined, 'deck-meta');
+    left.append(el('strong', d.title));
+    if (d.id === (studyDeck || ds[0].id)) left.append(el('small', '마지막 선택', 'muted'));
+    b.append(left, el('span', `새 이론 ${d.theory_remaining}개 남음`, 'deck-count'));
+    b.addEventListener('click', () => run(async () => { pickDeck(d.id, d.id === ds[0].id); deckPicked = true; await study(); await stats(); }));
+    list.append(b);
+  }
+  wrap.append(list);
+  content.replaceChildren(wrap);
+}
 async function study() {
   if (view === 'problems') return nextProblem();
-  renderStudy(await api('study', {}));
+  if (view === 'study' && !deckPicked) return renderDeckPicker();
+  renderStudy(await studyReq());
 }
 
 function progressBar(b, phase) {
@@ -18,6 +73,11 @@ function progressBar(b, phase) {
 }
 
 function renderStudy(s) {
+  if (s.decks && s.decks.length) {
+    if (studyDeck && !s.decks.some(d => d.id === studyDeck)) pickDeck(null, true);
+    if (s.deck !== (studyDeck || s.decks[0].id)) return;  // stale response of a deck the user has already left
+  }
+  renderDecks(s);
   if (s.stage === 'theory') return renderBatchTheory(s);
   if (s.stage === 'quiz_gate') return renderQuizGate(s);
   // Today must never fall through to the legacy question renderer.
@@ -59,7 +119,7 @@ function renderBatchTheory(s) {
           theoryView.idx = null; renderStudy(next); await stats();
         } catch (e) {
           notice(e.message);
-          try { theoryView.idx = null; renderStudy(await api('study', {})); await stats(); } catch { /* keep the current page */ }
+          try { theoryView.idx = null; renderStudy(await studyReq()); await stats(); } catch { /* keep the current page */ }
         } finally { theoryView.busy = false; }
         return;
       }
@@ -147,10 +207,11 @@ function renderQuizGate(s) {
   for (const c of b.concepts) list.append(el('li', c.title));
   d.append(list, el('p', b.phase==='done' ? '새 개념의 첫 문제를 마쳤어요.' : '문제 풀기에서 방금 배운 개념을 확인할 수 있어요.', 'note'));
   const actions = el('div', undefined, 'gate-actions');
-  actions.append(button('문제 풀기로 이동', () => switchView('problems')));
+  const go = button('문제 풀기로 이동', () => switchView('problems'));
+  actions.append(go);
   const x = b.extra_new;
   if (x) {
-    const more = button('추가 새 학습', async () => { const r = await api('batch/extra', {after_batch_id: b.id}); renderStudy(r); if (r.message) notice(r.message); await stats(); }, 'secondary');
+    const more = button('추가 새 학습', async () => { const r = await api('batch/extra', {after_batch_id: b.id, deck: studyDeck}); renderStudy(r); if (r.message) notice(r.message); await stats(); }, 'secondary');
     more.id = 'extra-new'; more.disabled = !x.available; more.title = x.message;
     actions.append(more);
   }

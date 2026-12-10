@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fsrs import Card, Rating, Scheduler, State
 import catalog as content_catalog
+import decks as deck_system
 import intent as question_intent
 import refill
 import seedreview
@@ -98,7 +99,6 @@ class Store:
             for lesson in self.LESSONS:
                 db.execute("INSERT OR IGNORE INTO cards(id,fsrs) VALUES (?,?)", (lesson["id"], Card().to_json()))
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
-
     @property
     def backup_dir(self):
         return self.path.parent / "backups"
@@ -120,6 +120,7 @@ class Store:
         self.content_package = content_catalog.snapshot(db)
         self.LESSONS, self.BY_ID, self.THEORY, self.DICTIONARY_META = content_catalog.views(self.content_package)
         self.questions = {q['id']: q for q in self.content_package['questions']}
+        self.DECK_OF = deck_system.classify(self.content_package)
 
     def import_content(self, package):
         """Trusted local import API for reviewed packages; never rewrites learner history."""
@@ -667,14 +668,17 @@ class Store:
         with self.connect() as db:
             return [self.public_attempt(r) for r in db.execute("SELECT * FROM attempts ORDER BY created DESC LIMIT 100")]
 
-    def dashboard(self):
+    def dashboard(self, deck=None):
         """Read-only learner overview. Every number is derived from durable rows; nothing is estimated.
 
         seen = theory finished (understood / not_understood) or at least one graded attempt.
         evaluated = at least one graded attempt (or a restored card with reviews>0); its level is the latest grade.
         Initialised FSRS cards, open/pending attempts and unfinished theory never count as learned.
         """
-        active = [l['id'] for l in self.LESSONS]
+        all_ids = [l['id'] for l in self.LESSONS]
+        if deck is not None:
+            deck = self.resolve_deck(deck)
+        active = [i for i in all_ids if deck is None or self.DECK_OF.get(i) == deck]
         ids = set(active)
         titles = {c['id']: c['title'] for c in self.content_package.get('categories', [])}
         cat_of = {l['id']: l['category'] for l in self.LESSONS}
@@ -696,11 +700,15 @@ class Store:
             cards = {r['id']: dict(r) for r in db.execute("SELECT id,level,reviews,last_review FROM cards")}
             open_n = db.execute("SELECT count(*) FROM attempts WHERE status IN ('open','pending')").fetchone()[0]
         level, outside, first_seen, per_day = {}, set(), set(), {d: {'graded': 0, 'review': 0} for d in days}
+        level_all, all_set = {}, set(all_ids)
         for a in graded:
             cid = a['concept_id']
-            if cid not in ids:
+            if cid not in all_set:
                 outside.add(cid)
                 continue
+            level_all[cid] = a['level']
+            if cid not in ids:
+                continue  # another deck: counted only in the per-deck progress
             level[cid] = a['level']
             d = self._kst_day(a['completed'])
             if d in per_day:
@@ -708,9 +716,12 @@ class Store:
                 per_day[d]['review'] += cid in first_seen
             first_seen.add(cid)
         for cid, c in cards.items():  # restored cards whose attempt rows are gone
+            if cid in all_set and cid not in level_all and c['reviews'] > 0 and c['last_review']:
+                level_all[cid] = c['level']
             if cid in ids and cid not in level and c['reviews'] > 0 and c['last_review']:
                 level[cid] = c['level']
         seen = {c for c in theory if c in ids} | set(level)
+        seen_all = {c for c in theory if c in all_set} | set(level_all)
         counts = {k: 0 for k in (1, 2, 3, 4)}
         for lv in level.values():
             if lv in counts:
@@ -728,9 +739,14 @@ class Store:
                 'levels': {str(k): {'label': LEVELS[k], 'count': v} for k, v in counts.items()},
                 'week': [{'day': d, 'theory': len(theory_days.get(d, ())), **per_day[d]} for d in days],
                 'domains': domains, 'unsubmitted_attempts': open_n, 'outside_catalog_records': len(outside),
-                'today': days[-1]}
+                'today': days[-1], 'deck': deck,
+                'decks': [{'id': d['id'], 'title': d['title'],
+                           'total': sum(self.DECK_OF.get(i) == d['id'] for i in all_ids),
+                           'seen': sum(self.DECK_OF.get(i) == d['id'] for i in seen_all),
+                           'evaluated': sum(self.DECK_OF.get(i) == d['id'] for i in level_all)} for d in self.deck_list()]}
 
-    def stats(self):
+    def stats(self, deck=None):
+        """deck selects the theory counter's deck (default: first deck); every other number is global."""
         cards = self.catalog()
         with self.connect() as db:
             counts = dict(db.execute("SELECT status,count(*) FROM attempts GROUP BY status").fetchall())
@@ -741,15 +757,23 @@ class Store:
                             if self._kst_day(r["completed"]) == day]
             limit = self.settings(db)["daily_new_limit"]
             ai_calls = db.execute("SELECT count(*) FROM usage_log").fetchone()[0]
-            b = db.execute("SELECT * FROM batches WHERE day=? ORDER BY created DESC LIMIT 1", (day,)).fetchone()
-            daily = self._batch_view(db, b, self._batch_rows(db, b["id"])) if b else None
+            deck = self.resolve_deck(deck)
+            b = next((x for x in self._deck_batches(db, deck) if x["day"] == day), None)
+            daily = self._batch_view(db, b, self._deck_rows(db, b["id"], deck)) if b else None
             remaining = len(self._unseen(db))
+            remaining_deck = len(self._unseen(db, deck))
+            # all-decks "today": distinct (batch, concept) items of every batch created today (a legacy mixed batch counts once)
+            day_items = {(b2["id"], i["concept_id"]): i for b2 in db.execute("SELECT id FROM batches WHERE day=?", (day,)).fetchall()
+                         for i in self._batch_rows(db, b2["id"])}
+            done_all = sum(i["theory"] in THEORY_FINAL for i in day_items.values())
+            mine_today = [i for i in day_items.values() if self.DECK_OF.get(i["concept_id"]) == deck]  # every batch of today (extras too)
+            done_deck = sum(i["theory"] in THEORY_FINAL for i in mine_today)
             # Read-only: distinct concepts whose theory is still unconfirmed in unfinished theory batches
             # (previous days included), plus today's admission size while today's batch is not created yet.
-            pend = self._pending_theory(db)
-            if not db.execute("SELECT 1 FROM batches WHERE day=?", (day,)).fetchone():
-                new_today = sum(bool(r[0] and self._kst_day(r[0]) == day) for r in db.execute("SELECT first_seen FROM cards"))
-                pend |= set(self._unseen(db)[:max(limit - new_today, 0)])
+            pend = self._deck_theory_remaining(db, deck, day)
+            theory_remaining_all = len(set().union(*(self._deck_theory_remaining(db, d['id'], day) for d in self.deck_list())))
+            deck_cards = [{'id': d['id'], 'title': d['title'], 'theory_remaining': len(self._deck_theory_remaining(db, d['id'], day))}
+                          for d in self.deck_list()]
             theory_remaining = len(pend)
             problems = self._problem_queue(db)[1]
         today = [r for r in today if self._kst_day(r["created"]) == day]
@@ -763,8 +787,10 @@ class Store:
                 "new": sum(x["reviews"] == 0 for x in cards), "daily_new_limit": limit,
                 "daily_theory_done": daily["theory_done"] if daily else 0,
                 "daily_theory_total": daily["total"] if daily else limit,
-                "remaining_catalog": remaining,
-                "theory_remaining": theory_remaining,
+                "remaining_catalog": remaining, "remaining_catalog_deck": remaining_deck,
+                "daily_theory_done_deck": done_deck, "daily_theory_total_deck": len(mine_today) if mine_today else min(limit, remaining_deck),
+                "daily_theory_done_all": done_all, "daily_theory_total_all": len(day_items) if day_items else min(limit, remaining),
+                "theory_remaining": theory_remaining, "theory_remaining_all": theory_remaining_all, "deck": deck, "decks": deck_cards,
                 "app_ai_calls": ai_calls, "paid_api_calls": 0,
                 "ai_status": "외부 Instant 직접 호출 미연결 · 가져온 평가의 모델 출처는 확인되지 않음"}
 
@@ -774,6 +800,10 @@ class Store:
 
     def _batch_rows(self, db, batch_id):
         return [dict(r) for r in db.execute("SELECT * FROM batch_items WHERE batch_id=? ORDER BY pos", (batch_id,))]
+
+    def _open_theory_decks(self, items):
+        """Decks that still have unconfirmed theory inside one batch's rows (a legacy mixed batch judges each deck alone)."""
+        return {self.DECK_OF.get(i['concept_id']) for i in items if i['theory'] not in THEORY_FINAL}
 
     def _batch_view(self, db, b, items):
         done_theory = sum(i["theory"] in THEORY_FINAL for i in items)
@@ -786,7 +816,7 @@ class Store:
                 "theory_done": done_theory, "quiz_done": graded,
                 "concepts": [{"id": i["concept_id"], "title": self.BY_ID[i["concept_id"]]["title"]} for i in items]}
 
-    def _unseen(self, db):
+    def _unseen(self, db, deck=None):
         seen = {r[0] for r in db.execute("SELECT concept_id FROM batch_items WHERE theory IS NOT NULL")}
         reviews = {r["id"]: r["reviews"] for r in db.execute("SELECT id,reviews FROM cards")}
         cards = {r['id']: dict(r) for r in db.execute('SELECT * FROM cards')}
@@ -794,28 +824,76 @@ class Store:
         # A legacy open/pending question may attach to its concept's first theory batch;
         # problem_state reuses that exact attempt after the explicit quiz gate.
         picks = content_catalog.select_new(self.content_package, cards, self._learned_ids(db), seen, priorities)
-        return [cid for cid in picks if not self._first_learning_blocked(cid, cards[cid]['reviews'])]
+        return [cid for cid in picks if not self._first_learning_blocked(cid, cards[cid]['reviews'])
+                and (deck is None or self.DECK_OF.get(cid) == deck)]
 
-    def _pending_theory(self, db):
-        """Concepts whose theory is still unconfirmed in unfinished theory batches (any day)."""
+    def _deck_theory_remaining(self, db, deck, day):
+        """Concepts the deck will actually serve as new theory right now: its unfinished theory exactly as it is (never topped
+        up), otherwise today's default admission when the deck has not taken today's batch yet. Read-only; single source for
+        the top counter, the deck cards and the current-batch count."""
+        pending = self._pending_theory(db, deck)
+        if pending:
+            return set(pending)
+        if self._deck_day_taken(db, deck, day):
+            return set()
+        new_today = sum(bool(r[1] and self.DECK_OF.get(r[0]) == deck and self._kst_day(r[1]) == day)
+                        for r in db.execute("SELECT id,first_seen FROM cards"))
+        return set(self._unseen(db, deck)[:max(NEW_BATCH_SIZE - new_today, 0)])
+
+    def _pending_theory(self, db, deck=None):
+        """Concepts whose theory is still unconfirmed in unfinished theory batches (any day); optionally one deck."""
         return {r[0] for r in db.execute("SELECT i.concept_id FROM batch_items i JOIN batches b ON b.id=i.batch_id "
-                                         "WHERE b.phase='theory' AND (i.theory IS NULL OR i.theory='review_easy')")}
+                                         "WHERE b.phase='theory' AND (i.theory IS NULL OR i.theory='review_easy')")
+                if deck is None or self.DECK_OF.get(r[0]) == deck}
 
-    def _create_batch(self, db, extra=False):
-        """Daily batch (once per KST day, NEW_BATCH_SIZE minus concepts first-seen today) or, with extra=True, an
-        explicitly requested additional batch of up to NEW_BATCH_SIZE unseen concepts."""
+    # ---- ST-DECK-01: decks. A batch's deck is derived from its items (no schema change; backups stay compatible).
+    def deck_list(self):
+        """Decks that currently own at least one active concept, in display order (data-driven)."""
+        active = {c['id'] for c in self.content_package['concepts'] if content_catalog.is_active(c)}
+        used = {self.DECK_OF[c] for c in active if c in self.DECK_OF}
+        return [d for d in deck_system.load()['decks'] if d['id'] in used]
+
+    def resolve_deck(self, deck=None):
+        ids = [d['id'] for d in self.deck_list()]
+        if deck is None:
+            return ids[0] if ids else deck_system.load()['default_deck']
+        if deck not in ids:
+            raise ValueError('알 수 없는 덱입니다.')
+        return deck
+
+    def _batch_decks(self, db, batch_id):
+        """Decks present in a batch. New batches are single-deck; a legacy (pre-deck) batch may mix decks. Legacy rows are
+        never rewritten: each deck simply sees its own items of a mixed batch (no split, so re-imports stay idempotent)."""
+        return {self.DECK_OF.get(r[0]) for r in db.execute('SELECT concept_id FROM batch_items WHERE batch_id=?', (batch_id,))}
+
+    def _deck_rows(self, db, batch_id, deck):
+        return [i for i in self._batch_rows(db, batch_id) if self.DECK_OF.get(i['concept_id']) == deck]
+
+    def _deck_batches(self, db, deck, only_theory=False):
+        """Batches containing the deck, newest first."""
+        rows = db.execute('SELECT * FROM batches ORDER BY created DESC,rowid DESC').fetchall()
+        return [b for b in rows if deck in self._batch_decks(db, b['id']) and (not only_theory or b['phase'] == 'theory')]
+
+    def _deck_day_taken(self, db, deck, day):
+        """A deck admits one default batch per KST day (a legacy mixed batch of that day counts for each deck it holds)."""
+        return any(deck in self._batch_decks(db, b['id']) for b in db.execute('SELECT id FROM batches WHERE day=?', (day,)))
+
+    def _create_batch(self, db, deck, extra=False):
+        """Single-deck batch. Default: once per deck per KST day (NEW_BATCH_SIZE minus this deck's concepts first-seen
+        today). extra=True: an explicitly requested additional batch of up to NEW_BATCH_SIZE unseen concepts of the deck.
+        Never stacks on top of the deck's unfinished theory, never tops up or accumulates."""
         day = now().astimezone(KST).date().isoformat()
-        if not extra and db.execute("SELECT 1 FROM batches WHERE day=?", (day,)).fetchone():
-            return None  # one daily batch per KST day
+        if self._pending_theory(db, deck):
+            return None  # unfinished theory is kept exactly as it is
         if extra:
-            if self._pending_theory(db):
-                return None  # never stack a new batch on top of unfinished theory
             size = NEW_BATCH_SIZE
         else:
+            if self._deck_day_taken(db, deck, day):
+                return None  # one default batch per deck per KST day
             rows = [dict(r) for r in db.execute("SELECT * FROM cards")]
-            new_today = sum(bool(r["first_seen"] and self._kst_day(r["first_seen"]) == day) for r in rows)
+            new_today = sum(bool(r["first_seen"] and self.DECK_OF.get(r["id"]) == deck and self._kst_day(r["first_seen"]) == day) for r in rows)
             size = max(NEW_BATCH_SIZE - new_today, 0)
-        picks = self._unseen(db)[:size]
+        picks = self._unseen(db, deck)[:size]
         if not picks:
             return None
         bid = str(uuid.uuid4())
@@ -847,60 +925,82 @@ class Store:
                 | {r[0] for r in db.execute("SELECT concept_id FROM attempts WHERE status='graded'")}
                 | {r[0] for r in db.execute("SELECT id FROM cards WHERE reviews>0 AND first_seen IS NOT NULL")})
 
-    def study_state(self, create=True):
-        """Today is theory only, even when legacy questions or a batch quiz are pending.
+    def _deck_cards(self, db):
+        """Per-deck overview for the Today deck cards: name and remaining new theory (unseen + unfinished)."""
+        out = []
+        for d in self.deck_list():
+            unseen = self._unseen(db, d['id'])
+            pend = self._pending_theory(db, d['id'])
+            out.append({'id': d['id'], 'title': d['title'], 'remaining_new': len(pend | set(unseen)),
+                        'pending_theory': len(pend), 'unseen': len(unseen)})
+        return out
+
+    def study_state(self, create=True, deck=None):
+        """Today is theory only, even when legacy questions or a batch quiz are pending. State is per deck.
         create=False never admits the daily batch (used by rejected explicit requests: no side effects)."""
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             self._sync_content(db)
-            b = db.execute("SELECT * FROM batches WHERE phase='theory' AND EXISTS (SELECT 1 FROM batch_items i WHERE i.batch_id=batches.id AND (i.theory IS NULL OR i.theory='review_easy')) ORDER BY created,id LIMIT 1").fetchone()
-            if b is None and create:
-                bid = self._create_batch(db)
-                b = db.execute("SELECT * FROM batches WHERE id=?", (bid,)).fetchone() if bid else None
-            if b is None:
-                b = db.execute("SELECT * FROM batches WHERE day=? ORDER BY created DESC,rowid DESC LIMIT 1",
-                               (now().astimezone(KST).date().isoformat(),)).fetchone()
-            if b is None:  # nothing today (e.g. previous day finished, today's admission is 0): show the latest gate
-                b = db.execute("SELECT * FROM batches ORDER BY created DESC,rowid DESC LIMIT 1").fetchone()
-            if b is None:
-                return {"stage": "done", "message": "오늘 확인할 새 이론이 없습니다."}
-            items = self._batch_rows(db, b["id"])
-            view = self._batch_view(db, b, items)
-            cur = next((i for i in items if i["theory"] not in THEORY_FINAL), None)
-            if b["phase"] == "theory" and cur:
-                view["pos"] = cur["pos"] + 1
-                return {"stage": "theory", "batch": view,
-                        "theory": self._theory_payload(cur["concept_id"], cur["theory"] == "review_easy"),
-                        "easy_shown": cur["theory"] == "review_easy"}
-            view["extra_new"] = self._extra_new_status(db)
-            return {"stage": "quiz_gate", "batch": view}
+            deck = self.resolve_deck(deck)
+            result = self._study_state(db, deck, create)
+            result["deck"] = deck
+            result["decks"] = self._deck_cards(db)
+            return result
 
-    def _extra_new_status(self, db):
-        if self._pending_theory(db):
+    def _study_state(self, db, deck, create):
+        pend = [b for b in self._deck_batches(db, deck, only_theory=True)
+                if any(i["theory"] is None or i["theory"] == "review_easy" for i in self._deck_rows(db, b["id"], deck))]
+        b = min(pend, key=lambda r: (r["created"], r["id"])) if pend else None
+        if b is None and create:
+            bid = self._create_batch(db, deck)
+            b = db.execute("SELECT * FROM batches WHERE id=?", (bid,)).fetchone() if bid else None
+        if b is None:
+            today = now().astimezone(KST).date().isoformat()
+            mine = self._deck_batches(db, deck)
+            b = next((x for x in mine if x["day"] == today), None) or (mine[0] if mine else None)
+        if b is None:
+            return {"stage": "done", "message": "이 덱에서 확인할 새 이론이 없습니다."}
+        items = self._deck_rows(db, b["id"], deck)
+        view = self._batch_view(db, b, items)
+        cur = next((i for i in items if i["theory"] not in THEORY_FINAL), None)
+        if b["phase"] == "theory" and cur:
+            view["pos"] = items.index(cur) + 1
+            return {"stage": "theory", "batch": view,
+                    "theory": self._theory_payload(cur["concept_id"], cur["theory"] == "review_easy"),
+                    "easy_shown": cur["theory"] == "review_easy"}
+        view["extra_new"] = self._extra_new_status(db, deck)
+        return {"stage": "quiz_gate", "batch": view}
+
+    def _extra_new_status(self, db, deck=None):
+        if self._pending_theory(db, deck):
             return {"available": False, "count": 0, "reason": "unfinished", "message": "아직 확인하지 않은 이론 묶음이 있습니다."}
-        n = min(NEW_BATCH_SIZE, len(self._unseen(db)))
+        n = min(NEW_BATCH_SIZE, len(self._unseen(db, deck)))
         if not n:
             return {"available": False, "count": 0, "reason": "exhausted", "message": "지금 추가할 수 있는 새 개념이 없습니다."}
         return {"available": True, "count": n, "reason": None, "message": f"새 개념 {n}개를 이론 묶음으로 추가합니다."}
 
-    def extra_new_batch(self, after_batch_id=None):
-        """Explicit 'additional new learning'. Atomic under BEGIN IMMEDIATE; a stale/duplicate/retried request (the
-        latest batch is no longer the one the client saw, or theory is unfinished) creates nothing."""
+    def extra_new_batch(self, after_batch_id=None, deck=None):
+        """Explicit 'additional new learning' for one deck. Atomic under BEGIN IMMEDIATE; a stale/duplicate/retried request
+        (the deck's latest batch is no longer the one the client saw, or its theory is unfinished) creates nothing."""
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             self._sync_content(db)
-            latest = db.execute("SELECT id FROM batches ORDER BY created DESC,rowid DESC LIMIT 1").fetchone()
+            deck = self.resolve_deck(deck)
+            mine = self._deck_batches(db, deck)
+            latest = mine[0] if mine else None
             created, msg = False, ""
-            if self._pending_theory(db):
+            if self._pending_theory(db, deck):
                 msg = "이미 진행 중인 이론 묶음이 있어 새로 만들지 않았습니다."
-            elif (latest["id"] if latest else None) != after_batch_id:
+            elif latest is None:
+                msg = "먼저 이 덱의 오늘 이론을 시작해 주세요."
+            elif latest["id"] != after_batch_id:
                 msg = "이미 처리된 요청입니다. 현재 상태를 다시 불러왔습니다."
-            elif not self._unseen(db):
+            elif not self._unseen(db, deck):
                 msg = "지금 추가할 수 있는 새 개념이 없습니다."
             else:
-                created = self._create_batch(db, extra=True) is not None  # explicit request: full 5, not 5 - first_seen today
+                created = self._create_batch(db, deck, extra=True) is not None  # explicit request: full 5
                 msg = "" if created else "지금 추가할 수 있는 새 개념이 없습니다."
-        state = self.study_state(create=created)
+        state = self.study_state(create=False, deck=deck)
         return {**state, "created": created, "message": msg or state.get("message", "")}
 
     def _problem_queue(self, db):
@@ -921,11 +1021,13 @@ class Store:
         batches = db.execute('SELECT * FROM batches ORDER BY CASE WHEN day=? THEN 0 ELSE 1 END,created,id', (day,)).fetchall()
         for b in batches:
             items = self._batch_rows(db, b['id'])
-            if any(i['theory'] not in THEORY_FINAL for i in items):
-                blocked = True
-                continue
+            open_decks = self._open_theory_decks(items)
+            if open_decks:
+                blocked = True  # a deck with unfinished theory only blocks its own items (legacy mixed batches stay per deck)
             for i in items:
                 cid = i['concept_id']
+                if self.DECK_OF.get(cid) in open_decks:
+                    continue
                 att = attempts.get(i['attempt_id'])
                 if att and att['status'] == 'graded':
                     continue
@@ -977,8 +1079,8 @@ class Store:
             cid = att['concept_id']
             if cid not in seen and cid in learned and cid in active:
                 # A partially read theory batch cannot unlock its own questions.
-                if any(i['concept_id'] == cid for b in batches for i in self._batch_rows(db, b['id'])
-                       if any(j['theory'] not in THEORY_FINAL for j in self._batch_rows(db, b['id']))):
+                if any(i['concept_id'] == cid and self.DECK_OF.get(cid) in self._open_theory_decks(self._batch_rows(db, b['id']))
+                       for b in batches for i in self._batch_rows(db, b['id'])):
                     continue
                 queue.append({'concept_id': cid, 'kind': 'today', 'attempt': att})
                 seen.add(cid)
@@ -992,7 +1094,7 @@ class Store:
         counts['review_admitted'] = len(admitted)
         counts['next_due'] = min((q['due'] for q in queue if q.get('waiting')), default=None)
         counts['total'] = counts['remaining'] + counts['pending']
-        counts['theory_incomplete'] = blocked or (not any(b['day'] == day for b in batches) and bool(self._unseen(db)))
+        counts['theory_incomplete'] = blocked  # only opened-but-unfinished theory counts; an unstarted deck is never an obligation
         counts['day'] = day
         return queue, counts
 
@@ -1037,12 +1139,14 @@ class Store:
             result = {'stage': 'quiz', 'kind': q['kind'], 'attempt': self.public_attempt(att), 'counts': counts}
             if 'batch' in q:
                 b, i = q['batch'], q['item']
-                db.execute("UPDATE batches SET phase='quiz',quiz_started=COALESCE(quiz_started,?) WHERE id=? AND phase='theory'", (now().isoformat(), b['id']))
+                if not self._open_theory_decks(self._batch_rows(db, b['id'])):  # a mixed batch stays 'theory' while any deck still reads
+                    db.execute("UPDATE batches SET phase='quiz',quiz_started=COALESCE(quiz_started,?) WHERE id=? AND phase='theory'", (now().isoformat(), b['id']))
                 db.execute('UPDATE batch_items SET attempt_id=? WHERE batch_id=? AND pos=?', (att['id'], b['id'], i['pos']))
                 if not db.execute('SELECT 1 FROM theory_views WHERE attempt_id=?', (att['id'],)).fetchone():
                     db.execute('INSERT INTO theory_views(id,concept_id,attempt_id,started) VALUES (?,?,?,?)',
                                (str(uuid.uuid4()), i['concept_id'], att['id'], now().isoformat()))
-                result['batch'] = {**self._batch_view(db, b, self._batch_rows(db, b['id'])), 'pos': i['pos'] + 1}
+                mine = self._deck_rows(db, b['id'], self.DECK_OF.get(i['concept_id']))
+                result['batch'] = {**self._batch_view(db, b, mine), 'pos': mine.index(next(x for x in mine if x['pos'] == i['pos'])) + 1}
             return result
 
     def batch_theory(self, batch_id, concept_id, action):
@@ -1073,11 +1177,11 @@ class Store:
                 new = cur  # repeated click: idempotent
             else:
                 raise ValueError("현재 순서의 개념이 아닙니다.")
-            if new != cur and db.execute("SELECT 1 FROM batch_items WHERE batch_id=? AND pos<? AND (theory IS NULL OR theory='review_easy')",
-                                         (batch_id, item["pos"])).fetchone():
+            if new != cur and any(self.DECK_OF.get(i["concept_id"]) == self.DECK_OF.get(concept_id) and i["pos"] < item["pos"]
+                                  and i["theory"] in (None, "review_easy") for i in self._batch_rows(db, batch_id)):
                 raise ValueError("이전 개념부터 순서대로 진행해 주세요.")
             db.execute("UPDATE batch_items SET theory=? WHERE batch_id=? AND concept_id=?", (new, batch_id, concept_id))
-        return self.study_state()
+        return self.study_state(deck=self.DECK_OF.get(concept_id))
 
     def batch_start_quiz(self, batch_id):
         with self.connect() as db:
@@ -1087,9 +1191,11 @@ class Store:
                 raise ValueError("알 수 없는 학습 묶음입니다.")
             items = self._batch_rows(db, batch_id)
             if b["phase"] == "theory":
-                if any(i["theory"] not in THEORY_FINAL for i in items):
+                open_decks = self._open_theory_decks(items)
+                if open_decks and open_decks >= {self.DECK_OF.get(i["concept_id"]) for i in items}:
                     raise ValueError("모든 이론을 먼저 확인해 주세요.")
-                db.execute("UPDATE batches SET phase='quiz',quiz_started=? WHERE id=?", (now().isoformat(), batch_id))
+                if not open_decks:  # legacy mixed batch: finished decks are eligible now; the phase flips once every deck is done
+                    db.execute("UPDATE batches SET phase='quiz',quiz_started=? WHERE id=?", (now().isoformat(), batch_id))
             elif b["phase"] != "quiz":
                 raise ValueError("이미 끝난 학습 묶음입니다.")
         return self.problem_state()
