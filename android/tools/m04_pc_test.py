@@ -138,8 +138,8 @@ expect('A1 keep_local blocked for differing local (pending) concepts, prefer_bac
 pid = pv['preview']['preview_id']
 s, x = apply(pid, policy='keep_local')
 expect('A2 apply keep_local while blocked -> 409, DB untouched', (s, db_digest(A) == db0), (409, True))
-s, x = apply(pid, mode='restore', policy='prefer_backup', confirm=True)
-expect('A3 restore refused on Android -> 409, DB untouched', (s, db_digest(A) == db0), (409, True))
+s, x = apply(pid, mode='restore', policy='prefer_backup')
+expect('A3 restore without confirm is refused (409), DB untouched', (s, db_digest(A) == db0), (409, True))
 for bad, why in (({'preview_id': pid, 'mode': 'merge', 'policy': 'nope'}, 'bad policy'),
                  ({'preview_id': pid, 'mode': 'merge', 'confirm': 'yes'}, 'non-bool confirm'),
                  ({'preview_id': pid, 'mode': 'merge', 'extra': 1}, 'unknown field'),

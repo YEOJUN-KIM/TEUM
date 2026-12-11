@@ -14,11 +14,26 @@
     if (Math.abs(dx) < c.minDx || Math.abs(dy) > c.maxDy || Math.abs(dx) < Math.abs(dy) * c.ratio) return null;
     return dx < 0 ? 'next' : 'prev';
   }
+  // Finger-follow offset of the card: 1:1 while the swipe direction can navigate, rubber-band (heavily damped, capped) at a
+  // boundary (first page: no previous; last current page: finishing stays an explicit tap).
+  function dragOffset(dx, canGo, width) {
+    if (canGo) return Math.max(-width, Math.min(width, dx));
+    return Math.sign(dx) * Math.min(Math.abs(dx) * 0.25, 36);
+  }
+  // Release decision for a horizontal drag: the existing quick-flick rule, or a slow drag past 40% of the width.
+  function releaseDir(start, end, width, cfg) {
+    const c = cfg || SWIPE, quick = classifySwipe(start, end, width, c);
+    if (quick) return quick;
+    if (!start || !end || end.t < start.t) return null;
+    const dx = end.x - start.x, dy = end.y - start.y;
+    if (Math.abs(dy) > c.maxDy || Math.abs(dx) < Math.abs(dy) * c.ratio || Math.abs(dx) < width * 0.4) return null;
+    return dx < 0 ? 'next' : 'prev';
+  }
   const BLOCK = 'input,textarea,select,button,a,summary,details,label,dialog,[contenteditable],[role=textbox],[role=button],.tutor-float,.tutor-panel,.tutor-wrap,.progress';
   function blockedTarget(t) { return !!(t && t.closest && t.closest(BLOCK)); }
   function hasSelection() { const s = window.getSelection && window.getSelection(); return !!(s && !s.isCollapsed && String(s).length); }
 
-  window.__m03 = { classifySwipe, SWIPE, blockedTarget };
+  window.__m03 = { classifySwipe, SWIPE, blockedTarget, dragOffset, releaseDir };
   if (typeof document === 'undefined' || !document.documentElement) return;   // pure-logic load (unit test)
 
   // ---- bottom navigation --------------------------------------------------------------------------------------
@@ -75,38 +90,105 @@
   }
 
   // ---- theory swipe -------------------------------------------------------------------------------------------
-  // Left = next, right = previous. Delegates to the reader's own buttons, so understood/continue semantics, the
-  // read-only previous pages, the first-page no-op, the explicit finish and the in-flight guard stay the page's own.
-  let start = null, lockedUntil = 0;
-  function reset() { start = null; }
+  // Left = next, right = previous; the arrows are hidden on Android. The card follows the finger, then either slides out
+  // and the reader's own (hidden) button is clicked, or snaps back. Delegating to the buttons keeps understood/continue
+  // semantics, the read-only previous pages, the first-page no-op, the explicit finish and the in-flight guard the page's own.
+  const reduce = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let start = null, phase = 'idle', card = null, lockedUntil = 0, enter = null;
+  function reset() { if (phase === 'drag') snapBack(); start = null; phase = 'idle'; card = null; }
+  function target(dir) {
+    const reader = document.querySelector('.theory-reader');
+    if (!reader) return null;
+    const btn = reader.querySelector(dir === 'next' ? '.reader-next' : '.reader-prev');
+    if (!btn || btn.disabled || btn.hidden) return null;           // first page: previous is a disabled ghost
+    if (dir === 'next' && btn.classList.contains('reader-finish')) return null;   // last page: finishing stays an explicit tap
+    return btn;
+  }
+  function snapBack() {
+    const c = card; if (!c) return;
+    if (reduce()) { c.style.transform = ''; return; }
+    c.style.transition = 'transform 180ms ease-out'; c.style.transform = '';
+    setTimeout(() => { c.style.transition = ''; }, 220);
+  }
   function onStart(e) {
-    start = null;
-    if (e.touches.length !== 1) return;
+    start = null; phase = 'idle'; card = null;
+    if (e.touches.length !== 1 || performance.now() < lockedUntil) return;
     const reader = document.querySelector('.theory-reader');
     if (!reader || !reader.contains(e.target) || blockedTarget(e.target) || hasSelection()) return;
     if (document.querySelector('dialog[open]')) return;
-    const t = e.touches[0]; start = { x: t.clientX, y: t.clientY, t: e.timeStamp };
+    const t = e.touches[0];
+    if (t.clientX < SWIPE.edge || t.clientX > window.innerWidth - SWIPE.edge) return;   // system back-gesture zone
+    start = { x: t.clientX, y: t.clientY, t: e.timeStamp }; phase = 'pending';
+    card = reader.querySelector('.theory-card');
+  }
+  function onMove(e) {
+    if (!start) return;
+    if (e.touches.length !== 1) { reset(); return; }
+    const t = e.touches[0], dx = t.clientX - start.x, dy = t.clientY - start.y;
+    if (phase === 'pending') {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+      phase = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'drag' : 'scroll';   // vertical intent: leave the page scroll alone
+      if (phase === 'drag' && card) card.style.transition = 'none';
+    }
+    if (phase !== 'drag' || !card || !card.isConnected) return;
+    const dir = dx < 0 ? 'next' : 'prev';
+    card.style.transform = 'translateX(' + dragOffset(dx, !!target(dir), window.innerWidth) + 'px)';
+  }
+  function commit(dir, btn, c) {
+    lockedUntil = performance.now() + SWIPE.cooldownMs;
+    enter = { dir, until: performance.now() + 4000 };
+    const fire = () => {
+      btn.click();
+      setTimeout(() => { if (c.isConnected) { enter = null; c.style.transition = ''; c.style.transform = ''; } }, 1500);   // nothing re-rendered: restore
+    };
+    if (reduce()) { fire(); return; }
+    c.style.transition = 'transform 140ms ease-out';
+    c.style.transform = 'translateX(' + (dir === 'next' ? '-' : '') + window.innerWidth + 'px)';
+    setTimeout(fire, 140);
   }
   function onEnd(e) {
-    const s = start; start = null;
-    if (!s || e.touches.length || !e.changedTouches.length) return;
+    const s = start, ph = phase, c = card; start = null; phase = 'idle'; card = null;
+    if (!s || ph !== 'drag' || !c) return;
+    if (e.touches.length || !e.changedTouches.length) { card = c; snapBack(); card = null; return; }
     const t = e.changedTouches[0];
-    const dir = classifySwipe(s, { x: t.clientX, y: t.clientY, t: e.timeStamp }, window.innerWidth);
-    if (!dir || hasSelection()) return;
-    const reader = document.querySelector('.theory-reader');
-    if (!reader) return;
-    const now = e.timeStamp;
-    if (now < lockedUntil) return;                                 // duplicate / bounced swipe right after a navigation
-    const btn = reader.querySelector(dir === 'next' ? '.reader-next' : '.reader-prev');
-    if (!btn || btn.disabled || btn.hidden) return;                // first page: previous is a disabled ghost
-    if (dir === 'next' && btn.classList.contains('reader-finish')) return;   // last page: finishing stays an explicit tap
-    lockedUntil = now + SWIPE.cooldownMs;
-    btn.click();
+    const dir = hasSelection() ? null : releaseDir(s, { x: t.clientX, y: t.clientY, t: e.timeStamp }, window.innerWidth);
+    const btn = dir && c.isConnected ? target(dir) : null;
+    if (btn && performance.now() >= lockedUntil) commit(dir, btn, c); else { card = c; snapBack(); card = null; }
+  }
+  // The next page slides in from the side the finger is moving toward.
+  function watchEnter() {
+    const host = document.getElementById('content');
+    if (!host) return;
+    new MutationObserver(() => {
+      if (!enter || performance.now() > enter.until) { enter = null; return; }
+      const c = document.querySelector('.theory-reader .theory-card');
+      if (!c || c.dataset.m03In) return;
+      c.dataset.m03In = '1';
+      const from = enter.dir === 'next' ? '40%' : '-40%'; enter = null;
+      if (!reduce() && c.animate) c.animate([{ transform: 'translateX(' + from + ')', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    }).observe(host, { childList: true, subtree: true });
+  }
+  // Position vs. completion: the green segments are completed theories (unchanged, never altered by paging); the segment of
+  // the page currently shown gets a ring, so paging backward (read-only) is visibly a position change, not an undo.
+  function markHere() {
+    const r = document.querySelector('.theory-reader'); if (!r) return;
+    const bar = r.querySelector('.progress'), n = parseInt(r.dataset.page, 10);
+    if (!bar || !n) return;
+    [...bar.children].forEach((seg, i) => seg.classList.toggle('here', i === n - 1));
+    const done = bar.getAttribute('aria-valuenow'), tot = bar.getAttribute('aria-valuemax');
+    bar.setAttribute('aria-valuetext', '완료 ' + done + '/' + tot + ' · 현재 ' + n + '쪽');
+  }
+  function watchHere() {
+    const host = document.getElementById('content'); if (!host) return;
+    new MutationObserver(markHere).observe(host, { childList: true, subtree: true });
+    markHere();
   }
   document.addEventListener('touchstart', onStart, { passive: true });
+  document.addEventListener('touchmove', onMove, { passive: true });
   document.addEventListener('touchend', onEnd, { passive: true });
   document.addEventListener('touchcancel', reset, { passive: true });
-  document.addEventListener('touchmove', e => { if (start && e.touches.length > 1) start = null; }, { passive: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchEnter); else watchEnter();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHere); else watchHere();
   document.documentElement.classList.add('m03');
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

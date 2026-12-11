@@ -4,7 +4,7 @@ The user picks / creates the file with the Android Storage Access Framework (nat
 two FIXED app-private staging files; neither JS nor the archive can name a path. Parsing, validation, preview and apply are
 the unchanged desktop backup.py / portable.py (strict ZIP whitelist, size caps, schema + checksum validation, one SQLite
 transaction, verified pre-merge safety backup). This module handles bounded staging reads, export self-checks, the full-scope
-restriction, staging cleanup, and retention after a successful merge. The preview and export return bridge envelopes.
+restriction, staging cleanup, and retention after a successful merge. The preview and export return bridge envelopes. The app UI then applies the previewed archive as a restore (backup is authoritative).
 """
 import hashlib
 import json
@@ -20,7 +20,7 @@ STAGE_DIR = 'm04'                       # under <filesDir>/m02 ; the native side
 IMPORT_FILE = 'import.zip'
 EXPORT_FILE = 'export.zip'
 STAGING = (IMPORT_FILE, IMPORT_FILE + '.part', EXPORT_FILE, EXPORT_FILE + '.part', EXPORT_FILE + '.tmp')
-PRE_MERGE_LIMIT = 3
+AUTO_LIMIT = 3
 
 
 def _dir():
@@ -47,23 +47,28 @@ def _guard():
     return backup, bridge._ST
 
 
-def prune_pre_merge_backups(directory, current_name):
-    """Keep the verified snapshot from the committed merge and the two newest older snapshots."""
+def prune_auto_backups(directory, current_name):
+    """Keep the verified snapshot of the committed import and the two newest older snapshots of the same kind
+    (pre-restore or pre-merge)."""
+    prefix = current_name.split('-', 2)[0] + '-' + current_name.split('-', 2)[1] + '-'
     try:
         current = directory / current_name
         if current.is_symlink() or not current.is_file():
             return
         older = sorted(
             (p for p in directory.iterdir()
-             if p != current and p.name.startswith('pre-merge-') and backup.AUTO_RE.fullmatch(p.name)
+             if p != current and p.name.startswith(prefix) and backup.AUTO_RE.fullmatch(p.name)
              and not p.is_symlink() and p.is_file()),
             key=lambda p: (p.stat().st_mtime_ns, p.name), reverse=True,
         )
-        for path in older[PRE_MERGE_LIMIT - 1:]:
+        for path in older[AUTO_LIMIT - 1:]:
             path.unlink()
     except OSError as e:
         # A cleanup failure must not turn a committed import into a failed response.
-        print('m04 pre-merge cleanup:', e, file=sys.stderr)
+        print('m04 auto-backup cleanup:', e, file=sys.stderr)
+
+
+prune_pre_merge_backups = prune_auto_backups     # compatibility alias for the earlier name
 
 
 def preview_staged(display_name, size):

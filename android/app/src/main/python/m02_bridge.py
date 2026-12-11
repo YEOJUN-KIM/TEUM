@@ -22,8 +22,8 @@ _LOCK = threading.Lock()      # defence in depth: the native host already serial
 _PATH_OK = re.compile(r'^/api/[!-~]{1,%d}$' % (MAX_PATH - 5))   # printable ASCII only, no spaces/controls
 
 UNSUPPORTED = ('모바일 앱에서는 아직 지원하지 않는 기능입니다. '
-               '(AI 연결·교육과정 보충·AI 튜터는 이후 단계에서 제공됩니다. 백업은 ZIP 병합만 지원합니다.)')
-# Still out of scope after ST-M04: AI auth/grading, tutor writes, curriculum, manual eval paste. ST-M04 adds ZIP merge import
+               '(AI 연결·교육과정 보충·AI 튜터는 이후 단계에서 제공됩니다. 백업 가져오기는 ZIP 교체 복원만 지원합니다.)')
+# Still out of scope after ST-M04: AI auth/grading, tutor writes, curriculum, manual eval paste. ST-M04 adds ZIP restore import
 # (backup/apply; file transfer itself is native SAF, never a JS-visible path) and the offline extra practice routes.
 UNSUPPORTED_PREFIXES = ('siwc', 'tutor', 'backup', 'curriculum', 'extra', 'usage',
                         'next', 'lesson', 'quiz', 'evaluation', 'seed')
@@ -143,17 +143,18 @@ def _backup_info(st, b):
 
 
 def _backup_apply(st, b):
-    """ST-M04: merge only. Restore (delete + replace of learner tables) is deliberately not offered on Android; the
-    preview/apply/transaction/rollback/pre-merge safety backup are the unchanged desktop backup.apply."""
+    """ST-M04: the app UI restores (the backup is authoritative); merge stays reachable for the bridge only. Preview,
+    apply, transaction/rollback and the verified pre-change safety backup are the unchanged desktop backup.apply."""
     import backup
-    if b['mode'] != 'merge':
-        raise ValueError('모바일 앱에서는 병합만 지원합니다. 복원(현재 기록 교체)은 지원하지 않습니다.')
+    mode = b['mode']
     pid = b['preview_id']
     if backup._PREVIEWS.get(pid, {}).get('scoped') and 'policy' not in b:
         raise backup.BackupError('충돌 정책을 선택해 주세요.')
-    result = backup.apply(st, pid, 'merge', b.get('policy', 'keep_local'), False)
-    from m04_backup import prune_pre_merge_backups
-    prune_pre_merge_backups(st.backup_dir, result['auto_backup'])
+    if mode == 'restore' and b.get('confirm') is not True:
+        raise backup.BackupError('복원은 확인이 필요합니다.')
+    result = backup.apply(st, pid, mode, b.get('policy', 'keep_local'), b.get('confirm') is True)
+    from m04_backup import prune_auto_backups
+    prune_auto_backups(st.backup_dir, result['auto_backup'])
     return result
 
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const src = readFileSync(new URL('../app/src/main/web/m03-mobile.js', import.meta.url), 'utf8');
 const ctx = { window: {} }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx);
-const { classifySwipe: c, SWIPE } = ctx.__m03;
+const { classifySwipe: c, SWIPE, dragOffset: d, releaseDir: r } = ctx.__m03;
 let fails = 0, n = 0;
 const t = (label, got, want) => { n++; const ok = got === want; if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok ? '' : `  got=${got} want=${want}`)); };
 const W = 390, S = (x, y) => ({ x, y, t: 0 }), E = (x, y, ms = 200) => ({ x, y, t: ms });
@@ -21,5 +21,18 @@ t('start in left edge zone -> none', c(S(10, 400), E(150, 400), W), null);
 t('start in right edge zone -> none', c(S(W - 10, 400), E(W - 160, 400), W), null);
 t('negative time -> none', c(S(300, 400), E(150, 400, -5), W), null);
 t('missing end -> none', c(S(300, 400), null, W), null);
+// finger-follow offset: 1:1 when the direction can navigate (clamped to the viewport), damped + capped at a boundary
+t('drag 1:1 when navigable', d(-120, true, W), -120);
+t('drag clamped to viewport width', d(-900, true, W), -W);
+t('boundary drag is damped (25%)', d(80, false, W), 20);
+t('boundary drag capped at 36px', d(300, false, W), 36);
+t('boundary drag, left direction', d(-300, false, W), -36);
+t('no drag -> 0', d(0, false, W) === 0 ? 0 : 1, 0);
+// release: quick flick (classifySwipe) or a slow drag beyond 40% of the width; short slow drags snap back
+t('quick flick releases next', r(S(300, 400), E(180, 410), W), 'next');
+t('slow drag past 40% width releases prev', r(S(60, 400), E(60 + Math.ceil(W * 0.4), 400, 1500), W), 'prev');
+t('slow drag below 40% width snaps back', r(S(60, 400), E(60 + Math.floor(W * 0.4) - 2, 400, 1500), W), null);
+t('slow vertical-ish drag snaps back', r(S(60, 300), E(260, 500, 1500), W), null);
+t('release with missing end -> none', r(S(300, 400), null, W), null);
 console.log(`RESULT ${fails ? 'FAIL' : 'PASS'} passes=${n - fails} fails=${fails}`);
 process.exit(fails ? 1 : 0);

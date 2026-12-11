@@ -219,7 +219,7 @@ await pickViaUi('4', 'pc109.zip');
 check('4 preview rendered from the native pick', await waitFor(`!!document.querySelector('.bk-preview .bk-table')`, 40000));
 shot('m04_preview.png');
 check('4 file name + size shown on the drop zone', (await q('.bk-name')) === 'pc109.zip', await q('.bk-sub'));
-check('4 no restore option (merge only) + mobile note', await s.eval(`!document.querySelector('.bk-preview select[aria-label="적용 방식"] option[value="restore"]') && /병합만 지원/.test(document.querySelector('.bk-preview').textContent)`));
+check('4 no mode/policy selects (single confirm flow)', await s.eval(`!document.querySelector('.bk-preview select[aria-label="적용 방식"] option[value="restore"]') && !document.querySelector('.bk-preview select')`));
 check('4 scoped archive requires an explicit policy (apply disabled)', await s.eval(`[...document.querySelectorAll('.bk-preview button')].find(b => b.textContent === '적용').disabled`));
 const dbP = dbInfo('preview');
 check('4 preview wrote nothing (DB identical)', dbP.digest === dbBase.digest);

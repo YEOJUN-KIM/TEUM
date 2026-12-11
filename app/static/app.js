@@ -99,7 +99,7 @@ Object.assign(TABLE_LABEL,{categories:'분야',refill_settings:'콘텐츠 생성
 async function backupView(){const info=await api('backup'),box=el('div',undefined,'bk-grid'),out=el('section',undefined,'card bk-card'),inn=el('section',undefined,'card bk-card');
 out.append(el('h3','내보내기'),el('p','로그인 정보는 포함되지 않습니다.','note'));
 const dl=el('a','전체 백업 내보내기 (ZIP)','primary dl');dl.href='/api/backup/export?format=zip&scope=full';dl.setAttribute('download','');const row=el('div',undefined,'actions');row.append(dl);out.append(row);
-inn.append(el('h3','가져오기'),el('p','미리보기 단계에서는 아무것도 바뀌지 않습니다.','note'));
+inn.append(el('h3','가져오기'),el('p','백업 파일을 선택한 뒤 확인하면 현재 학습 데이터가 백업 내용으로 교체됩니다.','note'));
 const pv=el('div',undefined,'bk-preview');
 const file=el('input','','bk-file');file.type='file';file.accept='.zip,application/zip';file.setAttribute('aria-label','백업 파일 선택');
 const zone=el('label',undefined,'bk-drop'),ico=el('span',undefined,'bk-ico');ico.setAttribute('aria-hidden','true');{const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),pa=document.createElementNS(NS,'path');for(const [k,v] of [['viewBox','0 0 24 24'],['width','24'],['height','24'],['fill','none'],['stroke','currentColor'],['stroke-width','1.8'],['stroke-linecap','round'],['stroke-linejoin','round']])sv.setAttribute(k,v);pa.setAttribute('d','M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3');sv.append(pa);ico.append(sv);}
@@ -108,31 +108,27 @@ const msg=el('p',undefined,'bk-msg');msg.setAttribute('role','status');
 let sel=null,gen=0;
 const fmt=n=>n<1024?n+'B':n<1048576?(n/1024).toFixed(1)+'KB':(n/1048576).toFixed(1)+'MB';
 function check(fs){if(!fs||fs.length===0)return null;if(fs.length>1)return '파일은 한 번에 하나만 선택할 수 있어요.';const f=fs[0];if(!/\.zip$/i.test(f.name))return '전체 백업 ZIP 파일만 가져올 수 있어요.';if(f.size>info.max_upload_bytes)return '파일이 너무 큽니다(최대 20MB).';return '';}
-function paint(){const has=!!sel;zone.classList.toggle('has-file',has);dName.textContent=has?sel.name:'백업 파일 선택';zone.title=has?sel.name:'';dSub.textContent=has?fmt(sel.size)+' · 클릭하여 변경':'ZIP 파일을 클릭하거나 끌어 놓기';prev.disabled=!has;clr.hidden=!has;}
-function pick(fs){const err=check(fs);if(err===null)return;if(err){msg.textContent=err;return;}msg.textContent='';gen++;sel=fs[0];pv.replaceChildren();notice();paint();}
+function paint(){const has=!!sel;zone.classList.toggle('has-file',has);dName.textContent=has?sel.name:'백업 파일 선택';zone.title=has?sel.name:'';dSub.textContent=has?fmt(sel.size)+' · 클릭하여 변경':'ZIP 파일을 클릭하거나 끌어 놓기';}
+function pick(fs){const err=check(fs);if(err===null)return;if(err){msg.textContent=err;return;}msg.textContent='';gen++;sel=fs[0];pv.replaceChildren();notice();paint();run(prev);}
 file.addEventListener('change',()=>{const fs=file.files;pick(fs);file.value='';});
 file.addEventListener('cancel',()=>{gen++;pv.replaceChildren();});
 for(const t of ['dragenter','dragover'])zone.addEventListener(t,e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';zone.classList.add('drag');});
 zone.addEventListener('dragleave',e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('drag');});
 zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag');pick(e.dataTransfer.files);});
-const prev=button('미리보기',async()=>{const f=sel;if(!f)throw Error('백업 파일을 먼저 선택해 주세요.');const g=gen;const r=await fetch('/api/backup/preview',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f}),j=await r.json();if(g!==gen)return;if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'백업 파일을 확인해 주세요.');renderBackupPreview(pv,j);},'secondary');prev.disabled=true;
-const clr=button('선택 해제',async()=>{gen++;sel=null;msg.textContent='';pv.replaceChildren();paint();},'secondary');clr.hidden=true;
-const row2=el('div',undefined,'actions');row2.append(prev,clr);inn.append(zone,msg,row2,pv);
+const prev=async()=>{const f=sel;if(!f)return;const g=gen;const r=await fetch('/api/backup/preview',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f}),j=await r.json();if(g!==gen)return;if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'백업 파일을 확인해 주세요.');renderBackupPreview(pv,j,()=>{gen++;sel=null;msg.textContent='가져오기를 취소했어요. 아무것도 바뀌지 않았습니다.';paint();});};
+inn.append(zone,msg,pv);
 const auto=el('section',undefined,'card bk-card bk-auto');auto.append(el('h3','자동 백업'),el('p','가져오기 적용 직전에 자동 생성됩니다.','note'));
 if(!info.auto_backups.length)auto.append(el('p','아직 없습니다.','muted'));for(const b of info.auto_backups.slice(0,10))auto.append(el('p',`${b.name} · ${(b.bytes/1024).toFixed(1)}KB`,'muted'));
 box.append(out,inn,auto);content.replaceChildren(box);}
-function renderBackupPreview(pv,j){pv.replaceChildren();pv.append(el('h4','미리보기 결과'));if(j.scope&&j.scope!=='full'){pv.append(el('p','전체 백업 ZIP이 아닙니다. 여기서는 전체 백업만 가져올 수 있어요.','bridge-warning'));return;}for(const warning of j.warnings||[])pv.append(el('p',warning,'bridge-warning'));if(j.scope==='content')pv.append(el('p','콘텐츠와 승인 이력을 추가합니다. 학습 기록은 유지됩니다.','note'));const t=el('table');t.className='bk-table';const head=el('tr');for(const h of ['항목','현재','백업 파일'])head.append(el('th',h));t.append(head);for(const k of Object.keys(j.manifest.counts)){const r=el('tr');r.append(el('td',TABLE_LABEL[k]||k),el('td',String(j.local_counts[k]||0)),el('td',String(j.manifest.counts[k])));t.append(r);}pv.append(t,el('p',`백업 생성: ${date(j.manifest.created)} `,'muted'));
-const mode=el('select');mode.setAttribute('aria-label','적용 방식');for(const [v,l] of [['merge','병합 (내 기록 유지 + 새 기록 추가)'],['restore','복원 (현재 기록을 백업으로 교체)']]){const o=el('option',l);o.value=v;mode.append(o);}
-const pol=el('select');pol.setAttribute('aria-label','충돌 처리');for(const [v,l] of [['keep_local','충돌 시 내 기기 값 유지'],['prefer_backup','충돌 시 백업 값 사용']]){const o=el('option',l);o.value=v;pol.append(o);}
-if(j.scope){const o=el('option','충돌 정책을 선택하세요');o.value='';pol.prepend(o);pol.value='';}
-const detail=el('div'),ok=el('input');ok.type='checkbox';const okLabel=el('label','현재 기록이 백업으로 교체되는 것을 이해했습니다.');okLabel.prepend(ok);
-const apply=button('적용',async()=>{const r=await api('backup/apply',{preview_id:j.preview_id,mode:mode.value,policy:pol.value,confirm:mode.value==='restore'&&ok.checked});pv.replaceChildren(el('p',(r.mode==='merge'?'병합':'복원')+'을 적용했습니다. 적용 직전 자동 백업: '+r.auto_backup,'feedback'));await stats();notice('백업을 적용했습니다. 개념 '+(r.counts.concepts??'')+'개 · 문제 기록 '+(r.counts.attempts??0)+'개');},'primary');
-function refresh(){detail.replaceChildren();const restore=mode.value==='restore';pol.hidden=restore&&!j.scope;okLabel.hidden=!restore;okLabel.style.display=restore?'':'none';const blocked=j.merge[pol.value]?.blocked||[];apply.disabled=(restore&&!ok.checked)||(!!j.scope&&!pol.value)||blocked.length>0||(restore&&j.legacy_restore_blocked);if(restore&&j.legacy_restore_blocked)detail.append(el('p','이전 형식에는 학습 묶음이 없습니다. 현재 묶음을 보호하려면 병합하거나 전체 범위로 새로 내보낸 파일을 사용하세요.','bridge-warning'));for(const warning of blocked)detail.append(el('p',warning,'bridge-warning'));if(j.scope&&!pol.value){detail.append(el('p','충돌 정책을 선택한 뒤 적용할 수 있습니다.','note'));return;}
-if(restore){const x=j.restore;detail.append(el('p',j.scope==='content'?'콘텐츠는 추가 방식으로 적용하며 현재 학습 기록과 승인 이력은 유지합니다.':`선택 범위의 학습 기록을 교체합니다. 현재 기록 중 백업에 없는 문제 기록 ${x.local_only_attempts_lost}개가 사라집니다(검증된 자동 백업에는 남습니다). ${x.settings_replaced?'학습 설정도 바뀝니다.':'학습 설정은 같습니다.'}`,'bridge-warning'));}
-else{const m=j.merge[pol.value],rep=m.report;const t2=el('table');t2.className='bk-table';const h=el('tr');for(const x of ['항목','새로 추가','이미 있음','갱신','충돌','건너뜀'])h.append(el('th',x));t2.append(h);for(const k of Object.keys(rep)){const r=rep[k],tr=el('tr');tr.append(el('td',TABLE_LABEL[k]||k),...[r.new,r.duplicate,r.updated,r.conflict,r.skipped].map(n=>el('td',String(n))));t2.append(tr);}detail.append(t2);
-if(m.conflict_total){detail.append(el('p',`충돌 ${m.conflict_total}건 — 선택한 정책: ${pol.value==='keep_local'?'내 기기 값 유지':'백업 값 사용'}`,'bridge-warning'));for(const c of m.conflicts.slice(0,20))detail.append(el('p',`${TABLE_LABEL[c.table]} · ${c.id} · ${c.reason} → ${c.resolution}`,'muted'));if(m.conflict_total>20)detail.append(el('p','… 나머지는 생략','muted'));}else detail.append(el('p','충돌이 없습니다.','muted'));}}
-mode.addEventListener('change',refresh);pol.addEventListener('change',refresh);ok.addEventListener('change',refresh);
-const ctl=el('div',undefined,'actions');ctl.append(mode,pol,okLabel,apply);pv.append(ctl,detail);refresh();}
+function renderBackupPreview(pv,j,onCancel){pv.replaceChildren();const scope=j.scope||'full';
+const bad=[...(j.warnings||[]),...((j.merge&&j.merge.prefer_backup&&j.merge.prefer_backup.blocked)||[])];
+if(j.legacy_restore_blocked&&!j.scope)bad.push('이전 형식에는 학습 묶음이 없어 교체할 수 없습니다. 전체 범위로 새로 내보낸 파일을 사용하세요.');
+if(bad.length){for(const w of [...new Set(bad)])pv.append(el('p',w,'bridge-warning'));const cl=button('닫기',async()=>{pv.replaceChildren();if(onCancel)onCancel();},'secondary');const row=el('div',undefined,'actions');row.append(cl);pv.append(row);return;}
+pv.append(el('p',scope==='content'?'콘텐츠와 승인 이력을 추가합니다. 학습 기록은 유지됩니다.':'현재 학습 기록과 설정이 이 백업 내용으로 교체됩니다. 교체 직전에 자동 백업을 만들고, 실패하면 원래대로 되돌립니다.','bridge-warning'));
+const row=el('div',undefined,'actions');let busy=false;
+const ok=button('확인',async()=>{if(busy)return;busy=true;ok.disabled=cancel.disabled=true;try{const r=await api('backup/apply',{preview_id:j.preview_id,mode:'restore',policy:'prefer_backup',confirm:true});pv.replaceChildren(el('p','백업을 적용했습니다. 적용 직전 자동 백업: '+r.auto_backup,'feedback'));await stats();notice('백업을 적용했습니다. 개념 '+(r.counts.concepts??'')+'개 · 문제 기록 '+(r.counts.attempts??0)+'개');}catch(e){busy=false;ok.disabled=cancel.disabled=false;throw e;}},'primary');
+const cancel=button('취소',async()=>{if(busy)return;pv.replaceChildren();if(onCancel)onCancel();},'secondary');
+row.append(ok,cancel);pv.append(row);}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>run(()=>{if(b.dataset.view==='study')practice=false;return switchView(b.dataset.view);})));
 run(()=>switchView('study'));
 

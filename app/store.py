@@ -827,18 +827,27 @@ class Store:
         return [cid for cid in picks if not self._first_learning_blocked(cid, cards[cid]['reviews'])
                 and (deck is None or self.DECK_OF.get(cid) == deck)]
 
+    def _active_theory_batch(self, db, deck):
+        """The deck's oldest theory batch that still has unconfirmed theory (the one the study screen serves), else None."""
+        pend = [b for b in self._deck_batches(db, deck, only_theory=True)
+                if any(i["theory"] is None or i["theory"] == "review_easy" for i in self._deck_rows(db, b["id"], deck))]
+        return min(pend, key=lambda r: (r["created"], r["id"])) if pend else None
+
     def _deck_theory_remaining(self, db, deck, day):
         """Concepts the deck will actually serve as new theory right now: its unfinished theory exactly as it is (never topped
         up), otherwise today's default admission when the deck has not taken today's batch yet. Read-only; single source for
         the top counter, the deck cards and the current-batch count."""
-        pending = self._pending_theory(db, deck)
-        if pending:
-            return set(pending)
+        b = self._active_theory_batch(db, deck)
+        if b is not None:  # same batch the study screen shows, so the counter equals its unfinished items
+            return {i['concept_id'] for i in self._deck_rows(db, b['id'], deck) if i['theory'] is None or i['theory'] == 'review_easy'}
         if self._deck_day_taken(db, deck, day):
             return set()
-        new_today = sum(bool(r[1] and self.DECK_OF.get(r[0]) == deck and self._kst_day(r[1]) == day)
-                        for r in db.execute("SELECT id,first_seen FROM cards"))
-        return set(self._unseen(db, deck)[:max(NEW_BATCH_SIZE - new_today, 0)])
+        return set(self._unseen(db, deck)[:self._default_batch_size(db, deck, day)])
+
+    def _default_batch_size(self, db, deck, day):
+        """Common PC/Android rule: a deck's fresh default batch is always NEW_BATCH_SIZE (shortage of unseen concepts simply
+        yields fewer). Concepts first seen today never shrink it; unfinished theory is carried over untouched elsewhere."""
+        return NEW_BATCH_SIZE
 
     def _pending_theory(self, db, deck=None):
         """Concepts whose theory is still unconfirmed in unfinished theory batches (any day); optionally one deck."""
@@ -879,21 +888,14 @@ class Store:
         return any(deck in self._batch_decks(db, b['id']) for b in db.execute('SELECT id FROM batches WHERE day=?', (day,)))
 
     def _create_batch(self, db, deck, extra=False):
-        """Single-deck batch. Default: once per deck per KST day (NEW_BATCH_SIZE minus this deck's concepts first-seen
-        today). extra=True: an explicitly requested additional batch of up to NEW_BATCH_SIZE unseen concepts of the deck.
-        Never stacks on top of the deck's unfinished theory, never tops up or accumulates."""
+        """Single-deck batch. Default: once per deck per KST day (NEW_BATCH_SIZE on PC and Android alike). extra=True: an explicitly requested additional batch of up to
+        NEW_BATCH_SIZE unseen concepts of the deck. Never stacks on top of the deck's unfinished theory, never tops up."""
         day = now().astimezone(KST).date().isoformat()
         if self._pending_theory(db, deck):
             return None  # unfinished theory is kept exactly as it is
-        if extra:
-            size = NEW_BATCH_SIZE
-        else:
-            if self._deck_day_taken(db, deck, day):
-                return None  # one default batch per deck per KST day
-            rows = [dict(r) for r in db.execute("SELECT * FROM cards")]
-            new_today = sum(bool(r["first_seen"] and self.DECK_OF.get(r["id"]) == deck and self._kst_day(r["first_seen"]) == day) for r in rows)
-            size = max(NEW_BATCH_SIZE - new_today, 0)
-        picks = self._unseen(db, deck)[:size]
+        if not extra and self._deck_day_taken(db, deck, day):
+            return None  # one default batch per deck per KST day
+        picks = self._unseen(db, deck)[:NEW_BATCH_SIZE if extra else self._default_batch_size(db, deck, day)]
         if not picks:
             return None
         bid = str(uuid.uuid4())
@@ -948,9 +950,7 @@ class Store:
             return result
 
     def _study_state(self, db, deck, create):
-        pend = [b for b in self._deck_batches(db, deck, only_theory=True)
-                if any(i["theory"] is None or i["theory"] == "review_easy" for i in self._deck_rows(db, b["id"], deck))]
-        b = min(pend, key=lambda r: (r["created"], r["id"])) if pend else None
+        b = self._active_theory_batch(db, deck)
         if b is None and create:
             bid = self._create_batch(db, deck)
             b = db.execute("SELECT * FROM batches WHERE id=?", (bid,)).fetchone() if bid else None

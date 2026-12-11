@@ -49,8 +49,14 @@
   html[data-theme=dark] #m03-nav button:focus-visible,html[data-theme=dark] #m03-more button:focus-visible{outline-color:var(--accent)}
 }
 
+/* Theory reader: no arrow buttons on Android; horizontal swipe navigates. Only the explicit finish button stays. */
+.m03 .theory-reader>.reader-prev,.m03 .theory-reader>.reader-next:not(.reader-finish){display:none}
+.m03 .theory-reader>.theory-card{will-change:transform}
+.m03 .theory-reader{overflow-x:clip}
+
 /* ST-M06: ChatGPT sign-in is unsupported on Android (Gemini card replaces it) */
 .conn-card{display:none!important}
 
 /* ST-M06: ChatGPT sign-in is unsupported on Android (the Gemini card replaces it) */
 .conn-card{display:none!important}
+.m03 .progress i{position:relative}.m03 .progress i.here{box-shadow:0 0 0 2px var(--m03-here,#8aa38f);height:8px;margin-top:-1px}
