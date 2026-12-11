@@ -48,3 +48,27 @@ desktop/dist/
 !android/app/src/main/res/mipmap-*/*.png
 !app/static/favicon.png
 !app/static/apple-touch-icon.png
+
+# Public-prep (2026-12-11): dev/emulator verification tooling and internal receipts kept locally, not published.
+# Narrow, exact paths; local files are preserved (removed from the index with git rm --cached only).
+/android/tools/
+/tests/e2e_*.py
+/tests/e2e_*.js
+/tools/desktop-ui/
+/docs/*.diff
+/docs/phase1-audit/
+/android/M04_REPORT.md
+/docs/lean-browser-comparison.json
+/docs/lean-exercise.json
+/docs/lean-factual-review.json
+/docs/lean-workflow-before.json
+/docs/phase1-baseline.json
+/docs/phase4-concept-source-review.json
+/docs/phase4-independent-review-exercise.json
+/docs/phase4-independent-review.json
+/docs/phase4-source-retrieval.json
+/docs/roadmap-browser-missing-content.json
+/docs/roadmap-browser-mobile.json
+/docs/roadmap-browser-preview.json
+/docs/roadmap-exercise-final.stdout.json
+/docs/roadmap-exercise.json
