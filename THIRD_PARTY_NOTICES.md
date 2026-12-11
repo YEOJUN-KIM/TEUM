@@ -1,4 +1,4 @@
-# Third-party notices (TEUM / Study_Poc)
+# Third-party notices (TEUM)
 
 > 2026-12-11 점검 기준. 이 저장소는 아래 구성요소를 **소스로 재배포하지 않습니다.** Python 패키지는 `setup.cmd`가 PyPI에서 설치하고, Android 의존성은 Gradle 빌드 시 내려받습니다. 라이선스 표기는 설치된 패키지 메타데이터(`.venv`의 dist-info)에서 확인한 값입니다. 라이선스 전문(全文)은 각 패키지 배포본에 포함되어 있으며, **빌드된 APK나 번들을 재배포하는 경우** 각 라이선스의 고지 의무를 별도로 이행해야 합니다(아래 "미확정" 참고).
 

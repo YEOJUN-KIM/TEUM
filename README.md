@@ -53,7 +53,7 @@ Android는 빌드 시 기존 Python 학습 모듈과 웹 UI를 재사용하며, 
 ## 프로젝트 구조
 
 ```text
-Study_Poc/
+TEUM/
 ├── app/                     # 공통 Python 학습 로직 및 PC 서버
 │   ├── static/              # 공통 HTML/CSS/JavaScript UI
 │   └── seeds/               # 초기 학습 콘텐츠 및 덱 정의
