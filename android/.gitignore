@@ -1,0 +1,11 @@
+# ST-M01 generated/local-only artifacts
+.gradle/
+build/
+app/build/
+local.properties
+.venv/
+out/
+*.apk
+*.log
+.idea/
+.kotlin/

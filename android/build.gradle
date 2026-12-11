@@ -1,0 +1,5 @@
+// Fixed versions (ST-M01): AGP 9.5.0 is the newest line officially supported by Chaquopy 17.2.0 (AGP 7.3-9.5).
+plugins {
+    id 'com.android.application' version '9.5.0' apply false
+    id 'com.chaquo.python' version '17.2.0' apply false
+}

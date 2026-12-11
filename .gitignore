@@ -43,3 +43,8 @@ usage-*.json
 .venv-desktop/
 desktop/build/
 desktop/dist/
+
+# Approved product icon assets (override *.png)
+!android/app/src/main/res/mipmap-*/*.png
+!app/static/favicon.png
+!app/static/apple-touch-icon.png

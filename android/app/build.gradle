@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+// Reuse the real study modules by COPYING them into a build dir (originals are never modified).
+def reusedPython = layout.buildDirectory.dir("reused-python")
+def syncReused = tasks.register("syncReusedPython", Sync) {
+    from("${rootDir}/../app") {
+        include "*.py"
+        include "seeds/**"
+        exclude "server.py", "siwc.py"   // ST-M05-G: tutor.py is packaged (prompt/bounded context/sanitize/thread cache reused; its siwc import is lazy and never reached)
+        // ST-M04: interview.py is pure validation of content "presentation" (needed to import PC content), no AI/network
+    }
+    into(reusedPython)
+}
+
+// ST-M02: package the unchanged desktop front-end as trusted local WebView assets (copies; originals untouched).
+def wwwDir = layout.buildDirectory.dir("generated/www")
+def syncWeb = tasks.register("syncWeb", Sync) {
+    from("${rootDir}/../app/static") {
+        include "*.js", "*.css"
+        into "static"
+    }
+    from("${rootDir}/app/src/main/web") { include "m02-shim.js", "m03-mobile.js", "m03-mobile.css", "m04-backup.js", "m05-gemini.js"; into "static" }
+    from("${rootDir}/../app/static") {
+        include "index.html"
+        filteringCharset = "UTF-8"
+        // ST-M03: Android-only portrait overlay (appended after the desktop CSS/JS; desktop assets stay untouched)
+        filter { String line -> line.replace('<script src="/static/theme.js', '<script src="/static/m02-shim.js"></script><script src="/static/theme.js').replace('</head>', '<link rel="stylesheet" href="/static/m03-mobile.css"><script defer src="/static/m03-mobile.js"></script><script defer src="/static/m04-backup.js"></script><script defer src="/static/m05-gemini.js"></script></head>') }
+    }
+    into(wwwDir.map { it.dir("www") })
+}
+
+android {
+    namespace "dev.studypoc.m01"
+    compileSdk 37
+    defaultConfig {
+        applicationId "dev.studypoc.tum"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "0.2-m02"
+        ndk { abiFilters "arm64-v8a", "x86_64" }
+    }
+    lint { checkReleaseBuilds false }   // lint-vital needs a network download of lint tooling; the offline build skips it
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main {
+            python.srcDir(reusedPython)
+            assets.srcDir(wwwDir.get().asFile)
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.14"
+        buildPython "C:/Program Files/Python314/python.exe"
+        pip { install "fsrs==6.3.4" }
+    }
+}
+
+tasks.matching { it.name.toLowerCase().contains("python") && it.name != "syncReusedPython" }.configureEach {
+    dependsOn syncReused
+}
+
+tasks.matching { it.name.matches(/merge.*Assets/) || it.name.toLowerCase().contains("lint") }.configureEach { dependsOn syncWeb }

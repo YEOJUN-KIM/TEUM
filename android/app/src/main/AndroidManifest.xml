@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- ST-M05-G: INTERNET is the ONLY permission, used solely by the native GeminiHttp client (fixed https endpoint, one explicit
+         user-triggered grading call). The WebView stays network-closed (CSP connect-src 'none', no non-app request is served). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:label="틈" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/TeumTheme" android:allowBackup="false" android:usesCleartextTraffic="false"
+                 android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup">
+        <!-- Portrait is a REQUEST only (Android 16 ignores it on large screens). `orientation` is deliberately NOT in
+             configChanges, so rotation/re-creation is a real path that the host must survive (see MutationGate/PyQueue). -->
+        <activity android:name=".StudyActivity" android:exported="true" android:screenOrientation="portrait"
+                  android:configChanges="screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

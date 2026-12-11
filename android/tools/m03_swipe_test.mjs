@@ -1,0 +1,25 @@
+// ST-M03 unit test of the pure swipe decision (threshold / direction / vertical / edge / timing). Exit 0 only if all pass.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const src = readFileSync(new URL('../app/src/main/web/m03-mobile.js', import.meta.url), 'utf8');
+const ctx = { window: {} }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx);
+const { classifySwipe: c, SWIPE } = ctx.__m03;
+let fails = 0, n = 0;
+const t = (label, got, want) => { n++; const ok = got === want; if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok ? '' : `  got=${got} want=${want}`)); };
+const W = 390, S = (x, y) => ({ x, y, t: 0 }), E = (x, y, ms = 200) => ({ x, y, t: ms });
+t('left swipe 120px -> next', c(S(300, 400), E(180, 410), W), 'next');
+t('right swipe 120px -> prev', c(S(100, 400), E(220, 395), W), 'prev');
+t('exactly min threshold -> accepted', c(S(300, 400), E(300 - SWIPE.minDx, 400), W), 'next');
+t('just below threshold -> none', c(S(300, 400), E(300 - SWIPE.minDx + 1, 400), W), null);
+t('tap (no movement) -> none', c(S(200, 400), E(200, 400, 80), W), null);
+t('vertical scroll -> none', c(S(200, 300), E(205, 600), W), null);
+t('diagonal (dx 100, dy 70) -> none (ratio)', c(S(300, 400), E(200, 470), W), null);
+t('shallow diagonal (dx 140, dy 60) -> next', c(S(300, 400), E(160, 460), W), 'next');
+t('dy over maxDy even with big dx -> none', c(S(350, 300), E(0 + 30, 300 + SWIPE.maxDy + 1), W), null);
+t('slow drag > maxMs -> none', c(S(300, 400), E(150, 400, SWIPE.maxMs + 1), W), null);
+t('start in left edge zone -> none', c(S(10, 400), E(150, 400), W), null);
+t('start in right edge zone -> none', c(S(W - 10, 400), E(W - 160, 400), W), null);
+t('negative time -> none', c(S(300, 400), E(150, 400, -5), W), null);
+t('missing end -> none', c(S(300, 400), null, W), null);
+console.log(`RESULT ${fails ? 'FAIL' : 'PASS'} passes=${n - fails} fails=${fails}`);
+process.exit(fails ? 1 : 0);
